@@ -56,3 +56,7 @@ MFU 估计模型计算量占集群理论峰值算力的比例。任务书按满�
 **实验 B · 固定种子的随机权重和合成音频。** 在同一历史环境重复运行相同配置，最大 loss 相对误差约为 0.000112%。云上双机相对历史单机的误差另见[双机冒烟报告](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-23-smoke.md)。
 
 ![实验 B：历史环境中相同合成输入的重复运行](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/historical/align_exp_B_curves.png)
+
+## 云上复测：固定随机种子还需记录生成顺序
+
+2026-11-24 在相同 ARM 双机上固定主模型和数据，只更换初始 adapter。默认按“主模型 → adapter”连续生成时，复测仍有 8/12 步超出客户的 loss 相对误差阈值；在新进程中以同一 seed 单独生成 adapter 后，超阈值步数降到 0/12。脚本只在启动时设种子，因此两种调用从随机数序列的不同位置取值。首步 loss 距精确匹配仍差 0.00000095。复现时应同时保存生成命令和初始权重指纹。[复测数据、误差图与踩坑记录](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-23-smoke.md)
