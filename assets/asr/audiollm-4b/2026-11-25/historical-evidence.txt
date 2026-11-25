@@ -1,0 +1,8 @@
+e0s_local selective ['core_attn']
+[env] caliber(生效值, 由调用者控制): OPENBLAS_NUM_THREADS=UNSET MKL_NUM_THREADS=UNSET NUMEXPR_NUM_THREADS=UNSET PYTORCH_NPU_ALLOC_CONF=expandable_segments:True TASK_QUEUE_ENABLE=UNSET OMP_NUM_THREADS=1
+[prof] 实验=e0s_local GBS=224 micro=1 累积=14 workers=4 prefetch=2 recompute=selective(core_attn) overlap_gr=false overlap_pg=false iters=240
+recompute_granularity='selective'
+e_bundle selective ['core_attn']
+[env] caliber(生效值, 由调用者控制): OPENBLAS_NUM_THREADS=UNSET MKL_NUM_THREADS=UNSET NUMEXPR_NUM_THREADS=UNSET PYTORCH_NPU_ALLOC_CONF=expandable_segments:True TASK_QUEUE_ENABLE=2 OMP_NUM_THREADS=1
+[prof] 实验=e_bundle GBS=224 micro=1 累积=14 workers=4 prefetch=2 recompute=none(core_attn) overlap_gr=false overlap_pg=false iters=240
+recompute_granularity='selective'

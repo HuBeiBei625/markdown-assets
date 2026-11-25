@@ -29,21 +29,25 @@ MFU 估计模型计算量占集群理论峰值算力的比例。任务书按满�
 | 4K 提速 | 224 卡、32.4 GFLOPs/token、峰值约 84.2 PFLOPS，MFU 从约 18%–19% 提高至 30% | 1.9355 秒降至约 1.18 秒 |
 | 16K 长序列 | 长度 16384，在单卡 64 GiB 约束下完成训练并达到 30% MFU。任务书估算约 46 GFLOPs/token | 约 6.7 秒，取决于实际计算量 |
 
-4K 生产配置可简写为 `MFU ≈ 0.353 / 每步秒数`。16 卡采用相应的 16 卡峰值。若沿用任务书的单卡 376 TFLOPS 和满长假设，按第 2–12 步平均步时折算，历史冒烟约 29.5%，本次约 19.9%。16 卡数值属于短跑估算，224 卡生产验收需要对应规模的实测。
+4K 生产配置可简写为 `MFU ≈ 0.353 / 每步秒数`。16 卡采用相应的 16 卡峰值。若沿用任务书的单卡 376 TFLOPS 和满长假设，按第 2–12 步平均步时折算，历史单机 12 步冒烟约 29.5%，11 月 23 日云上 12 步冒烟约 19.9%。16 卡数值属于短跑估算，224 卡生产验收需要对应规模的实测。
 
 ![224 卡生产训练的 loss 与步时](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/historical/prod_train_s2_2_curves.png)
 
 迁移包归档的生产曲线覆盖至第 181,040 步。上图为 loss，下图为步时；滚动均值窗口为 2,000 步。该作业使用 224 卡，每卡每步处理一个 packed microbatch。
 
-## 历史优化组合 e_bundle
+## 历史 e_bundle 的实际配置
 
-历史基线已开启 `expandable_segments:True`。完整组合还设置 `TASK_QUEUE_ENABLE=2` 调整 NPU 任务下发，并通过 `RECOMPUTE=none` 关闭基线中的 core_attn 选择性重计算。历史单机 240 步的归一化中位耗时由 1.3131 降至 1.2717 秒/packed 序列/rank，缩短 3.2%，显存由 38.71 变为 38.72 GiB。
+历史基线与 e_bundle 均启用 `expandable_segments:True`。e_bundle 设置了 `TASK_QUEUE_ENABLE=2`，脚本虽打印 `recompute=none(core_attn)`，却在该分支省略了训练参数。归档参数与运行时配置均显示 `selective/core_attn`，两组实际都开启选择性重计算。历史单机 240 步的归一化中位耗时由 1.3131 降至 1.2717 秒/packed 序列/rank，缩短 3.2%，显存由 38.71 变为 38.72 GiB。这个历史收益无法归因于关闭重计算。[历史启动日志与运行配置摘录](https://gitee.com/daaabei/markdown-assets/blob/master/assets/asr/audiollm-4b/2026-11-25/historical-evidence.txt)
 
 ![单机 16 卡基线和 e_bundle 的 240 步耗时与 loss](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/historical/bundle-240.png)
 
 上图将每步耗时除以每 rank 的 14 个 packed 序列，下图给出同一窗口的 loss。浅线为逐步值，实线为最近 15 步的滚动中位数；3.2% 的收益按两组各自全部 240 个原始步时的中位数计算。[240 步对照数据](https://gitee.com/daaabei/markdown-assets/blob/master/assets/asr/audiollm-4b/historical/bundle-240.csv)
 
-本次双机 12 步复现的是合成数据冒烟基线，保留选择性重计算，任务队列变量未设置。当前结果回答了训练链路能否跑通；完整组合在这两台机器上的收益还需同环境对照。
+## 云上 e_bundle 与客户生产基线
+
+11 月 25 日的三组双机 16 卡实验使用相同输入，每组 32 步，取第 5–32 步均值。基线为 25.510 s/it（估算 MFU 19.37%）。仅启用任务队列模式 2 后为 20.812 s/it（23.74%）。保留该队列设置并显式关闭重计算后为 **19.891 s/it（24.84%）**，比基线缩短 22.03%，比仅改队列再缩短 4.43%。
+
+客户 224 卡生产基线为 **1.9355 s/it（估算 MFU 18.24%）**。相同 GBS 224 下，云上每卡每步累积 14 条 packed 序列，客户每卡处理 1 条。按任务书的满长 4K、32.4 GFLOPs/token 和每卡 376 TFLOPS 统一折算，云上完整组合高约 6.6 个百分点。32.4 的估值含选择性重计算，且两种规模的通信和负载不同，224 卡上的优化收益仍需实测。[完整实验、MFU 算式与历史配置核验](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-23-smoke.md) · [三组共 96 条逐步记录（CSV）](https://gitee.com/daaabei/markdown-assets/blob/master/assets/asr/audiollm-4b/2026-11-25/per-step.csv)
 
 ## 迁移前后的数值对照
 
