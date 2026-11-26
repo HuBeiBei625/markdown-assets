@@ -4,6 +4,7 @@
 
 ## audiollm-4B 昇腾训练
 
+- [2026-11-26 项目交接与现场数据](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-26-handoff.md)
 - [训练原理、并行配置与性能目标](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/README.md)
 - [2026-11-23 双机 16 卡冒烟报告](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-23-smoke.md)
 - [本次与历史冒烟的对照图及逐步指标 CSV](https://gitee.com/daaabei/markdown-assets/tree/master/assets/asr/audiollm-4b/2026-11-23)
