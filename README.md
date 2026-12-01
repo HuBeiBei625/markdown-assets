@@ -4,6 +4,7 @@
 
 ## audiollm-4B 昇腾训练
 
+- [2026-12-01 训练调优总结：4K 算子、长音频和 16K packing](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-12-01-optimizations.md)
 - [2026-11-26 项目交接与现场数据](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-26-handoff.md)
 - [训练原理、并行配置与性能目标](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/README.md)
 - [2026-11-23 双机 16 卡冒烟报告](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-23-smoke.md)
