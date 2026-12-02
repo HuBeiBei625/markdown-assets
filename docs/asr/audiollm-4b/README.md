@@ -1,5 +1,7 @@
 # audiollm-4B 昇腾训练性能实验
 
+[训练调优原理与实测：4K 算子优化、16K 重计算和 MFU](./optimizations.md)
+
 双机手动训练请使用 [4K / 16K 优化版 12 步教程](./2026-12-02-manual-4k-16k.md)，按运行编号选择序列长度和配套重计算参数。
 
 一次参数更新需要多长时间？要比较两次训练，先看每张卡处理了多少数据，再看计算和通信花了多久。本项目用 Whisper 音频编码器、音频对齐层和 Qwen3-4B 复现语音识别训练链路。生产目标为 224 卡，本次云上实验有 16 卡。[双机冒烟报告与逐步数据](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-23-smoke.md)
