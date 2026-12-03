@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2120" height="952" viewBox="0 0 1060 476" role="img">
+  <title>LoRA 缩放移到 B 之前，每个位置只需缩放 32 个数</title>
+  <rect x="0" y="0" width="1060" height="476" rx="0" fill="#fbfcfb" />
+  <text x="30" y="48" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="34" font-weight="600">LoRA 的乘 2 放在哪里？</text>
+  <text x="30" y="86" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="400">以一个输入位置为例。A 产生 32 维向量 z，B 把它投影到 2,560 维（示例输出宽度）。</text>
+  <text x="30" y="158" fill="#326286" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="24" font-weight="600">原路径</text>
+  <text x="30" y="194" fill="#445e6c" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="16" font-weight="400">先过 B，再缩放</text>
+  <rect x="186" y="118" width="242" height="101" rx="10" fill="#f0f3f4" />
+  <text x="204" y="158" fill="#326286" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="22" font-weight="400">A 的输出</text>
+  <text x="204" y="195" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="400">z · 32 维</text>
+  <line x1="433" y1="168" x2="465" y2="168" stroke="#326286" stroke-width="2" />
+  <line x1="465" y1="168" x2="455.47372055837116" y2="173.5" stroke="#326286" stroke-width="2" />
+  <line x1="465" y1="168" x2="455.47372055837116" y2="162.5" stroke="#326286" stroke-width="2" />
+  <rect x="473" y="118" width="242" height="101" rx="10" fill="#f0f3f4" />
+  <text x="491" y="158" fill="#326286" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="22" font-weight="400">无偏置投影 B</text>
+  <text x="491" y="195" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="400">32 → 2,560 维</text>
+  <line x1="720" y1="168" x2="752" y2="168" stroke="#326286" stroke-width="2" />
+  <line x1="752" y1="168" x2="742.4737205583712" y2="173.5" stroke="#326286" stroke-width="2" />
+  <line x1="752" y1="168" x2="742.4737205583712" y2="162.5" stroke="#326286" stroke-width="2" />
+  <rect x="760" y="118" width="242" height="101" rx="10" fill="#e7eef2" />
+  <text x="778" y="158" fill="#326286" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="22" font-weight="600">每个数乘 2</text>
+  <text x="778" y="195" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="400">2,560 次乘法</text>
+  <text x="30" y="285" fill="#086c60" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="24" font-weight="600">优化路径</text>
+  <text x="30" y="321" fill="#445e6c" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="16" font-weight="400">先缩放，再过 B</text>
+  <rect x="186" y="245" width="242" height="101" rx="10" fill="#f0f3f4" />
+  <text x="204" y="285" fill="#086c60" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="22" font-weight="400">A 的输出</text>
+  <text x="204" y="322" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="400">z · 32 维</text>
+  <line x1="433" y1="295" x2="465" y2="295" stroke="#086c60" stroke-width="2" />
+  <line x1="465" y1="295" x2="455.47372055837116" y2="300.5" stroke="#086c60" stroke-width="2" />
+  <line x1="465" y1="295" x2="455.47372055837116" y2="289.5" stroke="#086c60" stroke-width="2" />
+  <rect x="473" y="245" width="242" height="101" rx="10" fill="#def1e9" />
+  <text x="491" y="285" fill="#086c60" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="22" font-weight="600">每个数乘 2</text>
+  <text x="491" y="322" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="400">32 次乘法</text>
+  <line x1="720" y1="295" x2="752" y2="295" stroke="#086c60" stroke-width="2" />
+  <line x1="752" y1="295" x2="742.4737205583712" y2="300.5" stroke="#086c60" stroke-width="2" />
+  <line x1="752" y1="295" x2="742.4737205583712" y2="289.5" stroke="#086c60" stroke-width="2" />
+  <rect x="760" y="245" width="242" height="101" rx="10" fill="#f0f3f4" />
+  <text x="778" y="285" fill="#086c60" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="22" font-weight="400">无偏置投影 B</text>
+  <text x="778" y="322" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="400">32 → 2,560 维</text>
+  <rect x="30" y="373" width="972" height="78" rx="10" fill="#e3f2ec" />
+  <text x="49" y="404" fill="#086c60" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="22" font-weight="600">两条路径都得到 2,560 维的 LoRA 增量，最后与主分支输出逐项相加。</text>
+  <text x="49" y="434" fill="#445e6c" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="18" font-weight="400">B 的投影维度相同。移到 32 维一侧后，每个位置少做 2,560 - 32 = 2,528 次缩放乘法。</text>
+</svg>
