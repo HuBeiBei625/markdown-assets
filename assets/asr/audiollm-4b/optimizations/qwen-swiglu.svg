@@ -1,0 +1,56 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2240" height="860" viewBox="0 0 1120 430" role="img">
+  <title>Qwen3-4B 门控前馈网络：gate 调节 up，down 将结果写回</title>
+  <rect x="0" y="0" width="1120" height="430" rx="0" fill="#fbfcfb" />
+  <text x="30" y="48" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="32" font-weight="600">Qwen3-4B 的 gate、up 和 down 怎样配合？</text>
+  <text x="30" y="82" fill="#445e6c" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="400">跟踪一个位置。h 是注意力子层完成残差相加后的向量，宽度为 2,560。</text>
+  <rect x="28" y="192" width="111" height="76" rx="9" fill="#edf1f4" />
+  <text x="40" y="222" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="21" font-weight="600">输入 h</text>
+  <text x="40" y="251" fill="#445e6c" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400">2,560 维</text>
+  <rect x="173" y="192" width="153" height="76" rx="9" fill="#edf1f4" />
+  <text x="185" y="222" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="21" font-weight="600">RMSNorm</text>
+  <text x="185" y="251" fill="#445e6c" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400">得到输入 x</text>
+  <rect x="375" y="113" width="225" height="76" rx="9" fill="#eae7f3" />
+  <text x="387" y="143" fill="#584782" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="21" font-weight="600">gate(x) → SiLU</text>
+  <text x="387" y="172" fill="#445e6c" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400">9,728 个门控值</text>
+  <rect x="375" y="260" width="225" height="76" rx="9" fill="#dfefe9" />
+  <text x="387" y="290" fill="#086c60" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="21" font-weight="600">up(x)</text>
+  <text x="387" y="319" fill="#445e6c" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400">9,728 个候选特征</text>
+  <rect x="666" y="192" width="146" height="76" rx="9" fill="#e9edf4" />
+  <text x="678" y="222" fill="#326286" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="21" font-weight="600">逐元素乘</text>
+  <text x="678" y="251" fill="#445e6c" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400">9,728 维</text>
+  <rect x="852" y="192" width="141" height="76" rx="9" fill="#e9edf4" />
+  <text x="864" y="222" fill="#326286" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="21" font-weight="600">down</text>
+  <text x="864" y="251" fill="#445e6c" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400">投回 2,560 维</text>
+  <rect x="1030" y="192" width="66" height="76" rx="9" fill="#dcefe9" />
+  <text x="1049" y="239" fill="#086c60" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="32" font-weight="600">+</text>
+  <line x1="139" y1="230" x2="169" y2="230" stroke="#193342" stroke-width="2" />
+  <line x1="169" y1="230" x2="159.47372055837118" y2="235.5" stroke="#193342" stroke-width="2" />
+  <line x1="169" y1="230" x2="159.47372055837118" y2="224.5" stroke="#193342" stroke-width="2" />
+  <line x1="326" y1="230" x2="349" y2="230" stroke="#193342" stroke-width="2" />
+  <line x1="349" y1="151" x2="349" y2="298" stroke="#193342" stroke-width="2" />
+  <line x1="349" y1="151" x2="371" y2="151" stroke="#193342" stroke-width="2" />
+  <line x1="371" y1="151" x2="361.47372055837116" y2="156.5" stroke="#193342" stroke-width="2" />
+  <line x1="371" y1="151" x2="361.47372055837116" y2="145.5" stroke="#193342" stroke-width="2" />
+  <line x1="600" y1="151" x2="632" y2="151" stroke="#193342" stroke-width="2" />
+  <line x1="349" y1="298" x2="371" y2="298" stroke="#193342" stroke-width="2" />
+  <line x1="371" y1="298" x2="361.47372055837116" y2="303.5" stroke="#193342" stroke-width="2" />
+  <line x1="371" y1="298" x2="361.47372055837116" y2="292.5" stroke="#193342" stroke-width="2" />
+  <line x1="600" y1="298" x2="632" y2="298" stroke="#193342" stroke-width="2" />
+  <line x1="632" y1="151" x2="632" y2="298" stroke="#193342" stroke-width="2" />
+  <line x1="632" y1="230" x2="662" y2="230" stroke="#193342" stroke-width="2" />
+  <line x1="662" y1="230" x2="652.4737205583712" y2="235.5" stroke="#193342" stroke-width="2" />
+  <line x1="662" y1="230" x2="652.4737205583712" y2="224.5" stroke="#193342" stroke-width="2" />
+  <line x1="812" y1="230" x2="848" y2="230" stroke="#193342" stroke-width="2" />
+  <line x1="848" y1="230" x2="838.4737205583712" y2="235.5" stroke="#193342" stroke-width="2" />
+  <line x1="848" y1="230" x2="838.4737205583712" y2="224.5" stroke="#193342" stroke-width="2" />
+  <line x1="993" y1="230" x2="1026" y2="230" stroke="#193342" stroke-width="2" />
+  <line x1="1026" y1="230" x2="1016.4737205583712" y2="235.5" stroke="#193342" stroke-width="2" />
+  <line x1="1026" y1="230" x2="1016.4737205583712" y2="224.5" stroke="#193342" stroke-width="2" />
+  <line x1="83" y1="268" x2="83" y2="368" stroke="#086c60" stroke-width="2" />
+  <line x1="83" y1="368" x2="1063" y2="368" stroke="#086c60" stroke-width="2" />
+  <line x1="1063" y1="368" x2="1063" y2="272" stroke="#086c60" stroke-width="2" />
+  <line x1="1063" y1="272" x2="1068.5" y2="281.52627944162884" stroke="#086c60" stroke-width="2" />
+  <line x1="1063" y1="272" x2="1057.5" y2="281.52627944162884" stroke="#086c60" stroke-width="2" />
+  <text x="111" y="397" fill="#086c60" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="600">残差连接：把原始 h 加回 down 的输出，得到送往下一层的 2,560 维向量。</text>
+</svg>
