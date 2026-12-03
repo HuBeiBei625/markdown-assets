@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="780" viewBox="0 0 1120 780" role="img" aria-labelledby="title desc"><title id="title">从一段录音到训练损失</title><desc id="desc">音频经 Whisper 和投影层成为 Qwen 输入的一部分。Qwen 读取前文，只在有监督的位置预测目标并计算损失。梯度沿参与训练的模块回传。</desc>
+<rect x="0" y="0" width="1120" height="780" rx="0" fill="#fbfcfb" stroke="none" stroke-width="1.5"/>
+<text x="40" y="52" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="35" text-anchor="start" font-weight="600" fill="#162e3d">一段录音怎样产生训练损失？</text>
+<text x="40" y="86" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="21" text-anchor="start" font-weight="400" fill="#3a5262">以转写“今天下雨”为例，跟踪同一条样本的前向计算和梯度。</text>
+<text x="40" y="139" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="21" text-anchor="start" font-weight="600" fill="#116a65">音频编码</text>
+<rect x="40" y="156" width="285" height="100" rx="12" fill="#e4f3ef" stroke="#91bcb1" stroke-width="1.5"/>
+<text x="58" y="191" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="24" text-anchor="start" font-weight="600" fill="#116a65">录音 → mel 频谱</text>
+<text x="58" y="222" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="18" text-anchor="start" font-weight="400" fill="#3a5262">沿时间轴计数：音频帧</text>
+<path d="M325 206 H378" fill="none" stroke="#405e6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M369 201 L378 206 L369 211" fill="none" stroke="#405e6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="390" y="156" width="270" height="100" rx="12" fill="#fff" stroke="#beced0" stroke-width="1.5"/>
+<text x="408" y="191" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="24" text-anchor="start" font-weight="600" fill="#162e3d">Whisper 编码器</text>
+<text x="408" y="222" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="18" text-anchor="start" font-weight="400" fill="#3a5262">将频谱帧编码成音频向量</text>
+<path d="M660 206 H713" fill="none" stroke="#405e6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M704 201 L713 206 L704 211" fill="none" stroke="#405e6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="725" y="156" width="352" height="100" rx="12" fill="#fff" stroke="#beced0" stroke-width="1.5"/>
+<text x="743" y="191" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="24" text-anchor="start" font-weight="600" fill="#162e3d">音频投影层</text>
+<text x="743" y="222" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="18" text-anchor="start" font-weight="400" fill="#3a5262">把音频向量变换到 Qwen 隐藏维度</text>
+<path d="M901 256 V281 H554 V337" fill="none" stroke="#116a65" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M549 328 L554 337 L559 328" fill="none" stroke="#116a65" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="40" y="315" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="21" text-anchor="start" font-weight="600" fill="#315a9c">送入 Qwen 的一个 pack</text>
+<rect x="40" y="340" width="1037" height="121" rx="12" fill="#edf2fa" stroke="#afc0dd" stroke-width="1.5"/>
+<rect x="62" y="356" width="235" height="44" rx="7" fill="#fff" stroke="#becbd5" stroke-width="1.5"/>
+<text x="179.5" y="386" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="21" text-anchor="middle" font-weight="600" fill="#162e3d">提示词</text>
+<rect x="311" y="356" width="337" height="44" rx="7" fill="#d7ebe6" stroke="#becbd5" stroke-width="1.5"/>
+<text x="479.5" y="386" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="21" text-anchor="middle" font-weight="600" fill="#162e3d">音频表示</text>
+<rect x="662" y="356" width="395" height="44" rx="7" fill="#fff" stroke="#becbd5" stroke-width="1.5"/>
+<text x="859.5" y="386" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="21" text-anchor="middle" font-weight="600" fill="#162e3d">已有的转写文本（前文）</text>
+<text x="63" y="437" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="20" text-anchor="start" font-weight="400" fill="#315a9c">pack 输入位置数：数序列中全部位置。图中只展开一条样本，一个 pack 可以拼入多条。</text>
+<path d="M161 461 V505" fill="none" stroke="#405e6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M156 496 L161 505 L166 496" fill="none" stroke="#405e6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="517" width="244" height="114" rx="12" fill="#fff" stroke="#beced0" stroke-width="1.5"/>
+<text x="58" y="552" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="24" text-anchor="start" font-weight="600" fill="#162e3d">Qwen 主干</text>
+<text x="58" y="583" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="18" text-anchor="start" font-weight="400" fill="#3a5262">每个位置读取前文，</text>
+<text x="58" y="608" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="18" text-anchor="start" font-weight="400" fill="#3a5262">得到隐藏向量</text>
+<path d="M284 576 H328" fill="none" stroke="#405e6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M319 571 L328 576 L319 581" fill="none" stroke="#405e6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="340" y="517" width="365" height="114" rx="12" fill="#fff2df" stroke="#d8b47b" stroke-width="1.5"/>
+<text x="358" y="552" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="24" text-anchor="start" font-weight="600" fill="#915414">监督位置 → 词表预测</text>
+<text x="358" y="583" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="18" text-anchor="start" font-weight="400" fill="#3a5262">只取有目标标签的位置，</text>
+<text x="358" y="608" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="18" text-anchor="start" font-weight="400" fill="#3a5262">为其预测下一个 token</text>
+<path d="M705 576 H753" fill="none" stroke="#405e6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M744 571 L753 576 L744 581" fill="none" stroke="#405e6c" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="765" y="517" width="312" height="114" rx="12" fill="#fff2df" stroke="#d8b47b" stroke-width="1.5"/>
+<text x="783" y="552" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="24" text-anchor="start" font-weight="600" fill="#915414">交叉熵 loss</text>
+<text x="783" y="583" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="18" text-anchor="start" font-weight="400" fill="#3a5262">将预测分数与对应的</text>
+<text x="783" y="608" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="18" text-anchor="start" font-weight="400" fill="#3a5262">正确转写 token 比较</text>
+<text x="350" y="661" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="19" text-anchor="start" font-weight="400" fill="#915414">监督位置数：数有效标签，忽略值为 −100 的位置。</text>
+<path d="M40 690 H1077" fill="none" stroke="#c6d2d5" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="41" y="742" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="23" text-anchor="start" font-weight="600" fill="#75446e">反向传播</text>
+<text x="215" y="742" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="22" text-anchor="start" font-weight="600" fill="#75446e">Whisper</text>
+<text x="432" y="742" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="22" text-anchor="start" font-weight="600" fill="#75446e">投影层</text>
+<text x="631" y="742" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="22" text-anchor="start" font-weight="600" fill="#75446e">Qwen</text>
+<text x="872" y="742" font-family="Hiragino Sans GB, PingFang SC, Arial Unicode MS, sans-serif" font-size="22" text-anchor="start" font-weight="600" fill="#75446e">loss</text>
+<path d="M411 735 H330" fill="none" stroke="#88557e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<path d="M339 730 L330 735 L339 740" fill="none" stroke="#88557e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M610 735 H522" fill="none" stroke="#88557e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<path d="M531 730 L522 735 L531 740" fill="none" stroke="#88557e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M850 735 H722" fill="none" stroke="#88557e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 6"/>
+<path d="M731 730 L722 735 L731 740" fill="none" stroke="#88557e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

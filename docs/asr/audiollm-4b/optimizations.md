@@ -6,7 +6,11 @@
 
 ## 一条语音样本怎样走完一次训练
 
-假设样本是一段录音，目标文本是“今天下雨”。Whisper 先把音频的 mel 频谱帧变成一串向量，投影层再把向量变换到 Qwen 的隐藏维度。Qwen 同时读取提示词、音频表示和已有的文本上下文，学习预测下一个目标 token。前向得到 loss，反向再沿这条路径计算梯度。这里有三种不同的“长度”：
+假设样本是一段录音，目标文本是“今天下雨”。Whisper 先把音频的 mel 频谱帧变成一串向量，投影层再把向量变换到 Qwen 的隐藏维度。Qwen 同时读取提示词、音频表示和已有的文本上下文，学习预测下一个目标 token。前向得到 loss，反向再沿这条路径计算梯度。
+
+![录音经 Whisper 和投影层进入 Qwen，监督位置的预测与目标 token 计算 loss，梯度沿模型回传](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/optimizations/audio-training-flow.png)
+
+读图时，沿实线走一遍前向计算，再从右下角的 loss 沿虚线向左看梯度回传。三个阶段数的对象也不同：
 
 | 单位 | 它决定什么 | 本项目的例子 |
 |---|---|---|
