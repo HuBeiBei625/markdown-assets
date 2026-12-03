@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2160" height="1072" viewBox="0 0 1080 536" role="img" aria-labelledby="t d">
 <title id="t">8 个位置中，哪 3 个要算整个词表？</title>
-<desc id="d">Qwen 处理全部位置。第 5、6、7 个位置分别预测今天、下、雨，只有这三行进入优化后的输出头。</desc>
+<desc id="d">Qwen 处理全部位置。第 6、7、8 个位置分别预测今天、下雨、结束符，只有这三行进入优化后的输出头。</desc>
 <rect x="0" y="0" width="1080" height="536" rx="0" fill="#fbfcfb"/>
 <text x="30" y="46" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="32" font-weight="600" text-anchor="start" fill="#213a47">8 个位置中，哪 3 个要算整个词表？</text>
-<text x="30" y="83" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#213a47">假设“今天下雨”分成“今天 / 下 / 雨”三个 token，句末不再预测结束符。</text>
-<text x="30" y="136" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#213a47">序列位置</text>
+<text x="30" y="83" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="400" text-anchor="start" fill="#213a47">截取回答前后的 8 个位置。“今天下雨”经训练用的 tokenizer 切成“今天”和“下雨”。</text>
+<text x="30" y="136" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#213a47">片段内位置</text>
 <text x="253" y="136" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">1</text>
 <text x="359" y="136" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">2</text>
 <text x="465" y="136" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">3</text>
@@ -15,21 +15,21 @@
 <text x="995" y="136" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">8</text>
 <text x="30" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#213a47">当前位置的输入</text>
 <rect x="205" y="159" width="96" height="46" rx="7" fill="#e9eff2"/>
-<text x="253" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">提示词</text>
+<text x="253" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">音频末位</text>
 <rect x="311" y="159" width="96" height="46" rx="7" fill="#e9eff2"/>
-<text x="359" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">音频 1</text>
+<text x="359" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="#213a47">&lt;|im_end|&gt;</text>
 <rect x="417" y="159" width="96" height="46" rx="7" fill="#e9eff2"/>
-<text x="465" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">音频 2</text>
+<text x="465" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">换行</text>
 <rect x="523" y="159" width="96" height="46" rx="7" fill="#e9eff2"/>
-<text x="571" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">音频 3</text>
+<text x="571" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="#213a47">&lt;|im_start|&gt;</text>
 <rect x="629" y="159" width="96" height="46" rx="7" fill="#e9eff2"/>
-<text x="677" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">回答起点</text>
+<text x="677" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">assistant</text>
 <rect x="735" y="159" width="96" height="46" rx="7" fill="#e9eff2"/>
-<text x="783" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">今天</text>
+<text x="783" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">换行</text>
 <rect x="841" y="159" width="96" height="46" rx="7" fill="#e9eff2"/>
-<text x="889" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">下</text>
+<text x="889" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">今天</text>
 <rect x="947" y="159" width="96" height="46" rx="7" fill="#e9eff2"/>
-<text x="995" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">雨</text>
+<text x="995" y="191" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">下雨</text>
 <text x="30" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#213a47">要预测的目标</text>
 <rect x="205" y="219" width="96" height="46" rx="7" fill="#f1f3f3"/>
 <text x="253" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#536975">-100</text>
@@ -39,14 +39,14 @@
 <text x="465" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#536975">-100</text>
 <rect x="523" y="219" width="96" height="46" rx="7" fill="#f1f3f3"/>
 <text x="571" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#536975">-100</text>
-<rect x="629" y="219" width="96" height="46" rx="7" fill="#d3eee5"/>
-<text x="677" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="600" text-anchor="middle" fill="#075f51">今天</text>
+<rect x="629" y="219" width="96" height="46" rx="7" fill="#f1f3f3"/>
+<text x="677" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#536975">-100</text>
 <rect x="735" y="219" width="96" height="46" rx="7" fill="#d3eee5"/>
-<text x="783" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="600" text-anchor="middle" fill="#075f51">下</text>
+<text x="783" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="600" text-anchor="middle" fill="#075f51">今天</text>
 <rect x="841" y="219" width="96" height="46" rx="7" fill="#d3eee5"/>
-<text x="889" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="600" text-anchor="middle" fill="#075f51">雨</text>
-<rect x="947" y="219" width="96" height="46" rx="7" fill="#f1f3f3"/>
-<text x="995" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#536975">-100</text>
+<text x="889" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="600" text-anchor="middle" fill="#075f51">下雨</text>
+<rect x="947" y="219" width="96" height="46" rx="7" fill="#d3eee5"/>
+<text x="995" y="251" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#075f51">&lt;|im_end|&gt;</text>
 <text x="30" y="340" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600" text-anchor="start" fill="#213a47">原输出头</text>
 <rect x="205" y="308" width="96" height="46" rx="7" fill="#e9eff2"/>
 <text x="253" y="340" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#213a47">算全词表</text>
@@ -73,16 +73,16 @@
 <text x="465" y="401" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#536975">跳过</text>
 <rect x="523" y="369" width="96" height="46" rx="7" fill="#f1f3f3"/>
 <text x="571" y="401" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#536975">跳过</text>
-<rect x="629" y="369" width="96" height="46" rx="7" fill="#d3eee5"/>
-<text x="677" y="401" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="600" text-anchor="middle" fill="#075f51">算全词表</text>
+<rect x="629" y="369" width="96" height="46" rx="7" fill="#f1f3f3"/>
+<text x="677" y="401" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#536975">跳过</text>
 <rect x="735" y="369" width="96" height="46" rx="7" fill="#d3eee5"/>
 <text x="783" y="401" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="600" text-anchor="middle" fill="#075f51">算全词表</text>
 <rect x="841" y="369" width="96" height="46" rx="7" fill="#d3eee5"/>
 <text x="889" y="401" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="600" text-anchor="middle" fill="#075f51">算全词表</text>
-<rect x="947" y="369" width="96" height="46" rx="7" fill="#f1f3f3"/>
-<text x="995" y="401" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#536975">跳过</text>
+<rect x="947" y="369" width="96" height="46" rx="7" fill="#d3eee5"/>
+<text x="995" y="401" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="600" text-anchor="middle" fill="#075f51">算全词表</text>
 <text x="30" y="286" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#466371">Qwen 的 Transformer 为以上 8 个输入位置都计算隐藏状态。</text>
 <rect x="30" y="443" width="1016" height="69" rx="10" fill="#e3f2ec"/>
-<text x="47" y="471" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="18" font-weight="600" text-anchor="start" fill="#125e53">第 5 位读到“回答起点”，用前文预测第一个答案 token“今天”，因此也需要算全词表。</text>
+<text x="47" y="471" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="18" font-weight="600" text-anchor="start" fill="#125e53">第 6 位读到 assistant 后的换行（ID 198），在这里预测第一个答案 token“今天”。</text>
 <text x="47" y="497" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#214b46">每个保留位置仍计算 151,936 个分数。输出头从 8 行减到 3 行。</text>
 </svg>
