@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2120" height="1136" viewBox="0 0 1060 568" role="img">
+  <title>两条分支怎样共享一次 RMSNorm</title>
+  <rect x="0" y="0" width="1060" height="568" rx="0" fill="#fbfcfb" />
+  <text x="30" y="47" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="33" font-weight="600">两条分支怎样共享一次 RMSNorm？</text>
+  <text x="30" y="85" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="400">观察一个带 LoRA 的投影层。每条箭头传递一个张量，从左向右读。</text>
+  <text x="32" y="142" fill="#326286" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="23" font-weight="600">原路径 · 归一化两次</text>
+  <rect x="32" y="183" width="98" height="48" rx="8" fill="#f0f3f4" />
+  <text x="44" y="214" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600">输入 x</text>
+  <line x1="130" y1="207" x2="160" y2="207" stroke="#326286" stroke-width="2" />
+  <line x1="160" y1="171" x2="160" y2="243" stroke="#326286" stroke-width="2" />
+  <line x1="160" y1="171" x2="179" y2="171" stroke="#326286" stroke-width="2" />
+  <line x1="179" y1="171" x2="169.47372055837118" y2="176.5" stroke="#326286" stroke-width="2" />
+  <line x1="179" y1="171" x2="169.47372055837118" y2="165.5" stroke="#326286" stroke-width="2" />
+  <rect x="184" y="147" width="252" height="48" rx="8" fill="#e7eef2" />
+  <text x="196" y="178" fill="#326286" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600">RMSNorm(x) 得到 u</text>
+  <line x1="436" y1="171" x2="541" y2="171" stroke="#326286" stroke-width="2" />
+  <line x1="541" y1="171" x2="531.4737205583712" y2="176.5" stroke="#326286" stroke-width="2" />
+  <line x1="541" y1="171" x2="531.4737205583712" y2="165.5" stroke="#326286" stroke-width="2" />
+  <rect x="546" y="147" width="177" height="48" rx="8" fill="#f0f3f4" />
+  <text x="558" y="178" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600">主分支投影</text>
+  <line x1="723" y1="171" x2="765" y2="171" stroke="#326286" stroke-width="2" />
+  <line x1="160" y1="243" x2="179" y2="243" stroke="#326286" stroke-width="2" />
+  <line x1="179" y1="243" x2="169.47372055837118" y2="248.5" stroke="#326286" stroke-width="2" />
+  <line x1="179" y1="243" x2="169.47372055837118" y2="237.5" stroke="#326286" stroke-width="2" />
+  <rect x="184" y="219" width="252" height="48" rx="8" fill="#e7eef2" />
+  <text x="196" y="250" fill="#326286" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600">RMSNorm(x) 得到 u</text>
+  <line x1="436" y1="243" x2="541" y2="243" stroke="#326286" stroke-width="2" />
+  <line x1="541" y1="243" x2="531.4737205583712" y2="248.5" stroke="#326286" stroke-width="2" />
+  <line x1="541" y1="243" x2="531.4737205583712" y2="237.5" stroke="#326286" stroke-width="2" />
+  <rect x="546" y="219" width="177" height="48" rx="8" fill="#f0f3f4" />
+  <text x="558" y="250" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600">LoRA 分支</text>
+  <line x1="723" y1="243" x2="765" y2="243" stroke="#326286" stroke-width="2" />
+  <line x1="765" y1="171" x2="765" y2="243" stroke="#326286" stroke-width="2" />
+  <line x1="765" y1="207" x2="795" y2="207" stroke="#326286" stroke-width="2" />
+  <line x1="795" y1="207" x2="785.4737205583712" y2="212.5" stroke="#326286" stroke-width="2" />
+  <line x1="795" y1="207" x2="785.4737205583712" y2="201.5" stroke="#326286" stroke-width="2" />
+  <rect x="800" y="183" width="201" height="48" rx="8" fill="#eff3f4" />
+  <text x="812" y="214" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600">两路输出相加</text>
+  <text x="32" y="350" fill="#086c60" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="23" font-weight="600">复用后 · 归一化一次</text>
+  <rect x="32" y="391" width="98" height="48" rx="8" fill="#f0f3f4" />
+  <text x="44" y="422" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600">输入 x</text>
+  <line x1="130" y1="415" x2="179" y2="415" stroke="#086c60" stroke-width="2" />
+  <line x1="179" y1="415" x2="169.47372055837118" y2="420.5" stroke="#086c60" stroke-width="2" />
+  <line x1="179" y1="415" x2="169.47372055837118" y2="409.5" stroke="#086c60" stroke-width="2" />
+  <rect x="184" y="391" width="252" height="48" rx="8" fill="#def1e9" />
+  <text x="196" y="422" fill="#086c60" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600">RMSNorm(x) 得到 u</text>
+  <line x1="436" y1="415" x2="476" y2="415" stroke="#086c60" stroke-width="2" />
+  <line x1="476" y1="379" x2="476" y2="451" stroke="#086c60" stroke-width="2" />
+  <line x1="476" y1="379" x2="541" y2="379" stroke="#086c60" stroke-width="2" />
+  <line x1="541" y1="379" x2="531.4737205583712" y2="384.5" stroke="#086c60" stroke-width="2" />
+  <line x1="541" y1="379" x2="531.4737205583712" y2="373.5" stroke="#086c60" stroke-width="2" />
+  <rect x="546" y="355" width="177" height="48" rx="8" fill="#f0f3f4" />
+  <text x="558" y="386" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600">主分支投影</text>
+  <line x1="723" y1="379" x2="765" y2="379" stroke="#086c60" stroke-width="2" />
+  <line x1="476" y1="451" x2="541" y2="451" stroke="#086c60" stroke-width="2" />
+  <line x1="541" y1="451" x2="531.4737205583712" y2="456.5" stroke="#086c60" stroke-width="2" />
+  <line x1="541" y1="451" x2="531.4737205583712" y2="445.5" stroke="#086c60" stroke-width="2" />
+  <rect x="546" y="427" width="177" height="48" rx="8" fill="#f0f3f4" />
+  <text x="558" y="458" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600">LoRA 分支</text>
+  <line x1="723" y1="451" x2="765" y2="451" stroke="#086c60" stroke-width="2" />
+  <line x1="765" y1="379" x2="765" y2="451" stroke="#086c60" stroke-width="2" />
+  <line x1="765" y1="415" x2="795" y2="415" stroke="#086c60" stroke-width="2" />
+  <line x1="795" y1="415" x2="785.4737205583712" y2="420.5" stroke="#086c60" stroke-width="2" />
+  <line x1="795" y1="415" x2="785.4737205583712" y2="409.5" stroke="#086c60" stroke-width="2" />
+  <rect x="800" y="391" width="201" height="48" rx="8" fill="#eff3f4" />
+  <text x="812" y="422" fill="#193342" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="19" font-weight="600">两路输出相加</text>
+  <line x1="32" y1="298" x2="1001" y2="298" stroke="#d5dfe3" stroke-width="1" />
+  <rect x="32" y="493" width="969" height="52" rx="9" fill="#e3f2ec" />
+  <text x="49" y="526" fill="#086c60" font-family="Hiragino Sans GB, PingFang SC, sans-serif" font-size="20" font-weight="600">反向传播时，主分支和 LoRA 对 u 的梯度先相加，再一起通过 RMSNorm 回传。</text>
+</svg>
