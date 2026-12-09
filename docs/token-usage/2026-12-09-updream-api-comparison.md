@@ -17,7 +17,7 @@
 
 **厂商对照 · 缓存命中与写入**
 
-表中字段均从 `usage` 开始读取。每格按 **命中 / 写入** 排列，单位为 token。两项各取实测最大值，可能来自不同请求。**空白**表示未实测，**未返回**表示响应缺少该字段，**0** 表示字段存在且样本值均为零。
+表中字段均从 `usage` 开始读取。每格按 **命中 / 写入** 排列，单位为 token。两项各取实测最大值，可能来自不同请求。**未返回**表示响应缺少该字段，**0** 表示字段存在且样本值均为零。
 
 | 厂商 / 模型 | Chat Completions | Responses | Messages |
 |---|---|---|---|
@@ -28,12 +28,6 @@
 | [火山方舟](https://docs.volcengine.com/docs/ark/context-cache?lang=zh) · DeepSeek V4.1 Flash | 640 / 未返回 | 640 / 未返回 | 640 / 0 |
 | 火山方舟 · 豆包 Seed 2.1 Pro | 0 / 未返回 | 0 / 未返回 | 0 / 0 |
 | [Kimi K3](https://www.kimi.com/academy/best-practices-for-context-caching) | 1,278 / 1,278 | 512 / 512 | 512 / 512 |
-| [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events/) |  |  |  |
-| [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) |  |  |  |
-| [Google Gemini](https://ai.google.dev/api/generate-content) |  |  |  |
-| [阿里云百炼](https://help.aliyun.com/zh/model-studio/explicit-cache-qwen4) |  |  |  |
-| [AWS Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) |  |  |  |
-| [Mistral](https://docs.mistral.ai/inference/conversations/advanced/prompt-caching) |  |  |  |
 
 **厂商额外字段**（均相对 `usage`）
 
