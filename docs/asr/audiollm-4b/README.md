@@ -1,5 +1,7 @@
 # audiollm-4B 昇腾训练性能实验
 
+[A3 单机 16 die 开箱训练与 A2 双机 240 步对照](./2026-12-09-a3-quickstart.md)
+
 [训练调优原理与实测：4K 算子优化、16K 重计算和 MFU](./optimizations.md)
 
 [代码库版本、补丁落点与已部署源码核验](./code-versions-and-patches.md)
