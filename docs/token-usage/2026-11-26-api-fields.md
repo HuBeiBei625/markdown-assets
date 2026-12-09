@@ -86,22 +86,78 @@ OpenAI、Anthropic、阿里云百炼、Gemini、Bedrock 和 Mistral 六家依据
 
 ### 后续补齐项与验收条件
 
-以下是改进建议。P1 面向对账和已有协议兼容，P2、P3 按产品实际提供的能力实施。
+**三个入口都要覆盖非流式 JSON 和流式 SSE。** 先把同一次推理的用量核对清楚，再按各协议的字段含义返回。下文是建议的适配方案和待执行的验收用例。标为“新增”或“扩展”的字段属于设计建议，不能据此判断线上已经支持。P0 对应上文复现的两处问题，P1 解决对账和兼容性，P2、P3 随底层能力开放。
 
-| 优先级 | 改进项 | 现状与验收条件 |
-|---|---|---|
-| P1 | 请求追踪 | Chat、Responses 返回 `x-request-id`。Messages 有正文 `id`，样本未返回请求追踪头。建议补齐 `request-id`，让客户端凭该值查到同一次 Router 请求和结算记录。[Anthropic 请求 ID](https://platform.claude.com/docs/en/api/overview) |
-| P1 | DeepSeek Chat 字段兼容 | 可新增 `prompt_cache_hit_tokens` 和 `prompt_cache_miss_tokens`。前者等于 `P.cached_tokens`，两者之和等于 `prompt_tokens`。命中量未知时保留未知状态 |
-| P1 | 缓存写入定义 | 明确写入统计的依据、有效期、重复写入与收费规则。两个写入别名值应一致，只记一次。区分缺失、零值和非零值 |
-| P1 | 断流、重试与多轮对账 | 验证断流、重试和重复消费，同一计费记录只入账一次。终止统计缺失时标记待核对。用至少两轮推理核对逐轮输入、读写和输出之和，防止同一轮累计值被重复相加 |
-| P2 | 按缓存有效期拆分写入 | Messages 传入 `cache_control.ttl="1h"` 后返回创建量 384，但缺少分档明细。先验证实际保留时长与计价规则，再提供 5 分钟和 1 小时分档，分档之和应等于总创建量 |
-| P2 | Messages 推理明细 | 引擎能准确提供时，可增加 `output_tokens_details.thinking_tokens` 扩展。已计入输出的推理量不得重复收费 |
-| P2 | 工具调用 | Responses 已返回 `output_tokens_details.tool_output_tokens`。如支持托管搜索或抓取，再按实际执行次数分别计量，避免把生成工具调用参数算作工具执行 |
-| P3 | 多模态明细 | 接入图像或音频模型时，按模态报告输入和缓存命中量，核对各分项与总量的包含关系 |
+#### 1. 三个接口怎样表示同一笔用量
 
-### 建议的 Chat 字段兼容示例
+假设一次请求总输入 10,000，命中 6,000，写入 3,000，普通输入 1,000。输出 500，其中推理占 200。下表的路径都从 `usage` 开始，`P` 和 `I` 沿用前文定义。
 
-以下为设计示例，新增的命中与未命中字段尚未在 Updream 样本中返回。
+| 计量项 | Chat Completions | Responses | Messages |
+|---|---|---|---|
+| 总输入 10,000 | `prompt_tokens` | `input_tokens` | 由普通输入、命中、写入三项相加还原 |
+| 命中 6,000 | `P.cached_tokens`，建议新增等值的 `prompt_cache_hit_tokens` | `I.cached_tokens` | `cache_read_input_tokens` |
+| 写入 3,000 | `P.cache_write_tokens`，兼容别名 `P.created_cache_tokens` | `I.cache_write_tokens` | `cache_creation_input_tokens` |
+| 未命中 4,000 | 建议新增 `prompt_cache_miss_tokens`，等于总输入减命中 | `input_tokens − I.cached_tokens` | `input_tokens + cache_creation_input_tokens` |
+| 普通输入 1,000 | `prompt_tokens − P.cached_tokens − P.cache_write_tokens` | `input_tokens − I.cached_tokens − I.cache_write_tokens` | 直接取 `input_tokens` |
+| 输出 500 | `completion_tokens` | `output_tokens` | `output_tokens` |
+| 推理 200，已含在输出中 | `completion_tokens_details.reasoning_tokens` | `output_tokens_details.reasoning_tokens` | 建议扩展 `output_tokens_details.thinking_tokens` |
+| 总量 10,500 | `total_tokens` | `total_tokens` | 总输入加 `output_tokens`，由采集端计算 |
+
+**验收重点**：同一份计量记录通过三个协议序列化后，均应还原为普通输入 1,000、命中 6,000、写入 3,000、输出 500。未命中量包含写入量。若写入独立定价，只对 1,000 个普通输入收取普通输入费。别名、推理明细和逐轮数组都不能再累加到总量。
+
+#### 2. P0 · JSON、SSE 和结束状态
+
+| 接口 | 非流式 JSON | 流式 SSE | 通过条件 |
+|---|---|---|---|
+| Chat Completions | 取顶层 `usage`，核对 `choices[].finish_reason` | 省略或关闭 `include_usage` 时无非空用量块。开启后，在 `[DONE]` 前发送一次 `choices=[]` 的最终用量块 | 覆盖上文四组参数。普通文本自然结束为 `stop`，达到输出上限为 `length`。关闭客户端用量回传时，服务端仍能对账 |
+| Responses | 取顶层 `usage`、`status` 和 `incomplete_details` | 从终止事件的 `response.usage` 取值。核对 SSE 事件名、JSON `type` 和 `response.status` | 正常、截断、失败分别对应 `response.completed`、`response.incomplete`、`response.failed`。截断原因是 `max_output_tokens` 时保留实际输出量。失败且无有效用量时标记待核对 |
+| Messages | 取顶层 `usage` 和 `stop_reason` | 从 `message_start.message.usage` 建立初值，按字段用 `message_delta.usage` 的最新累计值覆盖。保留后续事件省略的输入明细，在 `message_stop` 确认正常收尾 | 自然结束、达到上限、请求工具分别核对 `end_turn`、`max_tokens`、`tool_use`。若起始事件有输入、末次更新仅有输出，仍须完整还原四项用量 |
+
+Messages 的增量事件携带累计计数。若输出依次为 0、5、16，最终输出应为 16。若同一输入计数出现在起始和结束事件，输入也只记一次。[Anthropic 流式说明](https://platform.claude.com/docs/en/build-with-claude/streaming) · [OpenAI Chat 流式说明](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events/) · [OpenAI Responses 事件](https://developers.openai.com/api/reference/resources/responses/streaming-events/)
+
+#### 3. P1 · 请求追踪、计量来源与异常对账
+
+| 补齐项 | Chat Completions | Responses | Messages | 验收条件 |
+|---|---|---|---|---|
+| 请求追踪 | 保留 `x-request-id`，关联正文或流中的 `id` | 保留 `x-request-id`，关联 `response.id` | 新增 `request-id` 响应头，关联正文 `id` 或 `message_start.message.id` | 三种协议的 JSON 和 SSE 均能从响应头查到 Router、P/D 子请求及结算记录。请求 ID 和响应对象 ID 分开保存 |
+| 命中与未命中 | 新增两个 DeepSeek 兼容字段，命中别名与 `P.cached_tokens` 一致 | 以 `I.cached_tokens` 和总输入推导未命中 | 以普通输入加创建量推导未命中 | 命中加未命中等于总输入。任一必要值缺失时保留未知，避免把未知命中算作全额未命中 |
+| 写入来源 | 写入两个别名来自同一计数。只有旧别名时允许回读 | 保留首轮写入和后续各轮写入，核对数组总和 | `input_tokens` 扣除读写各一次。若上游已提供普通输入，直接采用 | 首轮输入和缓存以 Prefill 统计为准，生成输出以 Decode 统计为准。别名冲突或读写之和超过总输入时，标记异常并暂停自动结算 |
+| 多轮与工具续接 | 客户端回填工具结果发起新请求，按该次请求的实际输入计量 | 按引擎子请求标识更新每轮累计值，再汇总。首轮校正不得覆盖后续轮次 | `tool_use` 结束当前请求，后续携带 `tool_result` 的请求单独记录 | 同一轮多次更新只保留最终值。多次独立请求可按会话汇总，同时保留每次请求的明细 |
+| 断流与重试 | 缺最终用量块时区分主动关闭统计和意外断流 | 缺终止事件或仅有中间事件时查服务端记录 | 收到 `error` 或缺 `message_stop` 时保留最近累计值供核查 | 记录生成状态和计量完整性。相同结算事件重放只入账一次。重试产生独立推理时保留每次尝试，按业务幂等规则核对 |
+
+**两轮 Responses 验收样例**：设 `input_tokens_per_turn=[1000,1200]`、`cached_tokens_per_turn=[0,800]`、`cache_write_tokens_per_turn=[896,256]`、`output_tokens_per_turn=[40,60]`。汇总应得到输入 2,200、读取 800、写入 1,152、普通输入 248、输出 100、总量 2,300。第二轮输出从 20 更新到 60，整次输出仍为 100。任一轮写入未知时，总写入也应保留未知。输入、读取、写入和输出数组应按同一轮次顺序对齐。
+
+**异常样例**：在相同计费记录上分别回放两次最终事件、删掉写入字段、显式传入写入 0、构造命中加写入大于输入四种情况。预期依次为只入账一次、写入未知、确认零写入、阻止异常值进入结算。断流后如能从服务端取得可信最终统计，可补记一次并保留关联证据。仅凭文本内容相同不能判定请求重复。[Anthropic 请求追踪](https://platform.claude.com/docs/en/api/overview)
+
+#### 4. P2 / P3 · 按实际能力扩展明细
+
+| 优先级与能力 | Chat Completions | Responses | Messages | 验收条件 |
+|---|---|---|---|---|
+| P2 缓存有效期 | 建议在 `P.cache_creation` 下分档 | 建议在 `I.cache_creation` 下分档，先汇总各轮实际创建量 | 建议采用 `cache_creation.ephemeral_5m_input_tokens` 和 `cache_creation.ephemeral_1h_input_tokens` | 仅有 5 分钟、1 小时两档时，分档之和等于总写入。无分档依据时保留未知，禁止将全部写入默认归入高价档 |
+| P2 推理用量 | 核对 `completion_tokens_details.reasoning_tokens` | 核对 `output_tokens_details.reasoning_tokens` 与跨轮输出 | 引擎可提供准确计数时再扩展 `output_tokens_details.thinking_tokens` | 覆盖关闭思考、开启思考、思考中截断。已确认关闭且用量已知时为 0，无法测量时保留未知。推理量超过输出总量时触发核查 |
+| P2 工具调用 | 区分模型生成的 `tool_calls` 与服务端实际执行 | 保留 `output_tokens_details.tool_output_tokens` 及逐轮明细，另计托管工具执行次数 | 区分客户端 `tool_use` 和服务端工具，按实际能力返回 `server_tool_use` 明细 | 只生成一次客户端函数调用时，托管工具执行次数为 0。一次真实托管搜索产生多个流式事件时，按执行记录只记一次。工具 token 与调用次数分别核对 |
+| P3 多模态 | 支持音频时可提供 `P.audio_tokens` 和音频命中明细 | 按输入、输出分别在 `input_tokens_details`、`output_tokens_details` 内扩展 | 保持普通输入、读取、创建三项口径，另行约定分模态扩展 | 使用纯文本、图文混合、音频重复前缀验收。分模态命中不能超过对应模态输入。仅在分类互斥且覆盖全部输入时校验分项之和等于总量 |
+
+12 月 9 日的 Messages 请求传入 `cache_control.ttl="1h"`，响应报告创建 384 个 token，未给出 TTL 分档。**实际保留时长仍待验证。** 建议在可控环境中为三个接口分别准备独立前缀，记录实际写入档位、创建时刻和过期时刻，在有效期内与过期后各验证一次。若读取会续期，用不同前缀分别测试两个时间点，并排除路由切换、提前淘汰的影响。仅有请求参数或 HTTP 200 无法证明 1 小时保留已生效。[Kimi 有效期说明](https://www.kimi.com/academy/best-practices-for-context-caching) · [Bedrock 缓存明细](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html)
+
+#### 5. 三个接口共用的回归用例
+
+先将下列固定计量数据分别传入三种协议的 JSON 和 SSE 输出逻辑，再把返回值还原为统一的四项用量。表中每行总输入均为 1,000，输出均为 50。数字用于测试字段映射，线上缓存块大小与模板可能改变实际命中量。
+
+| 场景 | 命中 | 写入 | 普通输入 | Chat / Responses 总输入 | Messages 的 `input_tokens` | 验收重点 |
+|---|---:|---:|---:|---:|---:|---|
+| 无读写 | 0 | 0 | 1,000 | 1,000 | 1,000 | 显式零值能被保留 |
+| 首次写入 | 0 | 896 | 104 | 1,000 | 104 | 写入只计一次 |
+| 重复命中 | 896 | 0 | 104 | 1,000 | 104 | 命中部分不再计入写入 |
+| 部分命中并新增写入 | 640 | 256 | 104 | 1,000 | 104 | 未命中为 360，其中普通输入仅 104 |
+
+以上四组数据覆盖 **3 个接口 × 2 种返回方式 × 4 个场景，共 24 个基础用例**。Chat 流式基础用例开启 `include_usage`。每个用例核对输入、输出、读取、写入和总量 1,050。另行覆盖开关、截断、断流、别名冲突、缺失字段和多轮更新。验收记录应包含请求标识、接口、传输方式、终止状态、服务端最终统计与客户端解析结果。
+
+### 同一笔用量的三种 JSON 返回示例
+
+以下三个片段均为建议方案，展示同一笔计量数据。Chat 的命中与未命中别名、Messages 的推理明细属于拟新增字段。示例省略与用量无关的正文及可选扩展。
+
+**Chat Completions**
 
 ```json
 {
@@ -123,4 +179,41 @@ OpenAI、Anthropic、阿里云百炼、Gemini、Bedrock 和 Mistral 六家依据
 }
 ```
 
-若采用独立写入定价，4,000 个未命中 token 中有 3,000 个写入缓存，普通输入为 1,000。结算时分别计普通输入 1,000、读取 6,000、写入 3,000、输出 500。推理量 200 已含在输出中，合计 10,500 个 token。
+**Responses**
+
+```json
+{
+  "usage": {
+    "input_tokens": 10000,
+    "input_tokens_details": {
+      "cached_tokens": 6000,
+      "cache_write_tokens": 3000,
+      "input_tokens_per_turn": [10000],
+      "cached_tokens_per_turn": [6000],
+      "cache_write_tokens_per_turn": [3000]
+    },
+    "output_tokens": 500,
+    "output_tokens_details": {
+      "reasoning_tokens": 200,
+      "output_tokens_per_turn": [500]
+    },
+    "total_tokens": 10500
+  }
+}
+```
+
+**Messages**
+
+```json
+{
+  "usage": {
+    "input_tokens": 1000,
+    "cache_read_input_tokens": 6000,
+    "cache_creation_input_tokens": 3000,
+    "output_tokens": 500,
+    "output_tokens_details": {
+      "thinking_tokens": 200
+    }
+  }
+}
+```
