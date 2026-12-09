@@ -15,16 +15,25 @@
 | 缓存写入 | `prompt_tokens_details.cache_write_tokens` | `input_tokens_details.cache_write_tokens` | `cache_creation_input_tokens` |
 | 流式用量取值 | 取结束前的最终用量块 | 取终止事件的 `response.usage`，核对内部状态 | 以 `message_start` 为初值，按字段用 `message_delta` 最新累计值覆盖 |
 
-**厂商对照。** DeepSeek、火山网关和 Kimi K3 来自 11 月 26 日实测，Updream 来自 12 月 9 日复测。其余六家依据官方文档，限表中列出的接口和模型。
+**厂商对照 · 缓存命中与写入**
 
-| 服务 | 缓存计量差异 | 对 Updream 的意义 |
-|---|---|---|
-| [DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/) | Chat 单列命中和未命中。Chat、Responses 未返回写入量，Messages 写入量为 0 | 兼容 DeepSeek 客户端时可补命中和未命中字段 |
-| [火山方舟](https://docs.volcengine.com/docs/ark/context-cache?lang=zh) | 网关三个接口均有命中字段。Chat、Responses 未返回写入量，Messages 写入量为 0 | 接入该网关时，Messages 使用 `/compatible/v1/messages` |
-| [Kimi K3](https://www.kimi.com/academy/best-practices-for-context-caching) 与 Updream | 三个接口都测到非零写入。Kimi Messages 另有 5 分钟、1 小时写入明细 | 两者可以用同一套普通输入、命中、写入公式对账 |
-| [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events/) 与 [Mistral](https://docs.mistral.ai/inference/conversations/advanced/prompt-caching) | Chat 均用 `prompt_tokens_details.cached_tokens` 表示命中 | 沿用现有命中字段，Chat 流式回传遵循 OpenAI 开关 |
-| [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)、[AWS Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html)、[阿里云百炼](https://help.aliyun.com/zh/model-studio/explicit-cache-qwen4) | Messages、Converse 和百炼部分模型支持按缓存有效期拆分写入 | 分档计价需要能核验每档实际写入量 |
-| [Google Gemini](https://ai.google.dev/api/generate-content) | GenerateContent 分列候选输出、思考和工具输入 | 跨厂商汇总前先核对各明细是否已计入总量 |
+每格依次列出**命中 / 写入**，单位为 token，取各自样本中观测到的最大值。两项可能来自不同请求。**空白**表示未实测，**未返回**表示已测但响应缺少该字段，**0** 表示字段存在且样本值均为零。
+
+| 厂商 / 模型 | Chat Completions | Responses | Messages |
+|---|---|---|---|
+| **Updream** | 384 / 384 | 384 / 384 | 384 / 384 |
+| [DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/) · Flash | 1,024 / 未返回 | 512 / 未返回 | 512 / 0 |
+| [火山方舟](https://docs.volcengine.com/docs/ark/context-cache?lang=zh) · DeepSeek V4.1 Flash | 640 / 未返回 | 640 / 未返回 | 640 / 0 |
+| 火山方舟 · 豆包 Seed 2.1 Pro | 0 / 未返回 | 0 / 未返回 | 0 / 0 |
+| [Kimi K3](https://www.kimi.com/academy/best-practices-for-context-caching) | 1,278 / 1,278 | 512 / 512 | 512 / 512 |
+| [OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events/) |  |  |  |
+| [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) |  |  |  |
+| [Google Gemini](https://ai.google.dev/api/generate-content) |  |  |  |
+| [阿里云百炼](https://help.aliyun.com/zh/model-studio/explicit-cache-qwen4) |  |  |  |
+| [AWS Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) |  |  |  |
+| [Mistral](https://docs.mistral.ai/inference/conversations/advanced/prompt-caching) |  |  |  |
+
+Updream 取 12 月 9 日复测，外部服务取 11 月 26 日实测。火山 Messages 使用 `/compatible/v1/messages`。各组输入长度不同，数值仅用于确认字段是否返回及是否出现非零值，不能据此比较命中率。
 
 ## 2. 字段分析
 
