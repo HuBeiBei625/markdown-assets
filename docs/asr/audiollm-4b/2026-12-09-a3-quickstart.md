@@ -160,7 +160,7 @@ A2 采用 12 月 4 日两台 8 卡 910B3 的 10 层配置复跑数据，A3 采�
 名义 MFU (%) = 100 × GBS × 4096 × 32.4e9 / (平均秒数 × 16 × 376e12)
 ```
 
-![A2 和 A3 的 20 步滚动 MFU，左侧为 GBS 16，右侧为 GBS 224](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/2026-12-09-a3/mfu-20steps.png)
+![A2 和 A3 的 20 步滚动 MFU，左侧为 GBS 16，右侧为 GBS 224](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/2026-12-09-a3/mfu-20steps.png)
 
 用第 5–240 步内的连续 20 步观察波动，GBS=224 的 A3 窗口为 **41.58%–42.78%**。GBS=16 为 **31.27%–40.80%**，两次低谷都靠近主动 GC。短步时对固定开销更敏感，GBS=16 全程平均超过 33%，部分短窗口低于 33%。
 
@@ -184,7 +184,7 @@ A2 采用 12 月 4 日两台 8 卡 910B3 的 10 层配置复跑数据，A3 采�
 | 16 | 56.25 GiB | 55.79 GiB | 13 | **8.21 GiB** | 16/16 |
 | 224 | 56.80 GiB | 56.34 GiB | 3 | **7.66 GiB** | 16/16 |
 
-![A3 全部 16 个 die 在 GBS 16 和 224 下的最低显存余量及 5 GiB 门槛](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/2026-12-09-a3/hbm-headroom.png)
+![A3 全部 16 个 die 在 GBS 16 和 224 下的最低显存余量及 5 GiB 门槛](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/2026-12-09-a3/hbm-headroom.png)
 
 下表为各 die 实测占用峰值，单位 GiB。
 
@@ -271,7 +271,7 @@ bash scripts/train16k.sh "16k-$run_id-gbs16" 16 24 &&
 16K 名义 MFU (%) = 100 × GBS × 16384 × 46e9 / (平均秒数 × 16 × 376e12)
 ```
 
-![A3 16K 两组训练的单步 MFU 和 20 步滚动 MFU，第 100、200 步标出主动 GC](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/2026-12-09-a3/16k-mfu-steps.png)
+![A3 16K 两组训练的单步 MFU 和 20 步滚动 MFU，第 100、200 步标出主动 GC](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/2026-12-09-a3/16k-mfu-steps.png)
 
 实线从第 24 步开始，首个窗口覆盖第 5–24 步。GBS=16 的 20 步滚动 MFU 为 **46.53%–51.10%**，GBS=224 为 **52.10%–52.48%**。GBS=224 在第 100、200 步也有单步回落，滚动窗口内的波动较小。
 
@@ -281,7 +281,7 @@ bash scripts/train16k.sh "16k-$run_id-gbs16" 16 24 &&
 
 两组均无 OOM，**16 个 die 全部保留了至少 5 GiB 的采样余量**。GBS=224 在第 200–220 步的最低余量为 7.40 GiB，全程最低值出现在更晚的第 232–233 步，仍比门槛多 2.35 GiB。
 
-![A3 16K 两组训练逐步 HBM 采样峰值、累计峰值和 59 GiB 占用上限](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/2026-12-09-a3/16k-hbm-steps.png)
+![A3 16K 两组训练逐步 HBM 采样峰值、累计峰值和 59 GiB 占用上限](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/2026-12-09-a3/16k-hbm-steps.png)
 
 图中按 `train/step_times.tsv` 的步结束时间分组，取每步内 `hbm0.csv` 和 `dcmi-hbm.csv` 在全部 16 个 die 上观测到的最高占用。GBS=224 的 DCMI 在第 232 步、npu-smi 在第 233 步都采到 die 4 占用 58,009 MiB。第 240 步结束到进程退出的采样另列在下表，覆盖检查点写出。
 

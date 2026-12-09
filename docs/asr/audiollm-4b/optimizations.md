@@ -10,7 +10,7 @@
 
 这次 ASR 训练使用 `audiollm_qwen3`。Whisper 的编码器负责把声音变成向量，卷积适配器把这些向量变成 Qwen 能接收的宽度，转写文本则由 Qwen3-4B 的因果解码器预测。模型名里的 4B 指语言主干；整条训练链路还包括音频编码器和适配器。
 
-![AudioLLM 训练架构。Whisper 和卷积适配器生成音频向量，与文本词嵌入组成一条序列。Qwen 的 36 层依次处理它，最后由监督位置的词表预测计算损失。图中展开了一层的注意力、前馈和两处残差连接。](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/optimizations/audiollm-model-map.png)
+![AudioLLM 训练架构。Whisper 和卷积适配器生成音频向量，与文本词嵌入组成一条序列。Qwen 的 36 层依次处理它，最后由监督位置的词表预测计算损失。图中展开了一层的注意力、前馈和两处残差连接。](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/optimizations/audiollm-model-map.png)
 
 ### 1.1 Whisper 音频编码与 Qwen 输入对齐
 
@@ -29,7 +29,7 @@ Qwen3-4B 是由 36 层堆叠而成的稠密 Transformer。每层结构相同，�
 
 以即将预测“今天”的换行位置为例。经过注意力子层和第一次残差相加后，这个位置的向量 `h` 已经包含来自提示词和录音的信息。门控前馈网络逐位置加工这些信息。它先计算 `x = RMSNorm(h)`，再用三组投影权重决定给 `h` 加上什么。
 
-![Qwen3-4B 门控前馈网络。归一化后的 x 同时进入 gate 和 up，两路各输出 9,728 维。gate 经 SiLU 后与 up 逐元素相乘，down 将结果投回 2,560 维，再与原始 h 相加。](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/optimizations/qwen-swiglu.png)
+![Qwen3-4B 门控前馈网络。归一化后的 x 同时进入 gate 和 up，两路各输出 9,728 维。gate 经 SiLU 后与 up 逐元素相乘，down 将结果投回 2,560 维，再与原始 h 相加。](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/optimizations/qwen-swiglu.png)
 
 | 投影 | 读入与输出 | 在当前位置的作用 |
 |---|---|---|
@@ -57,7 +57,7 @@ Whisper 编码器和卷积适配器参与全量训练。Qwen 层内的注意力�
 
 假设样本是一段录音，目标文本是“今天下雨”。Whisper 先把音频的 mel 频谱帧变成一串向量，投影层再把向量变换到 Qwen 的隐藏维度。Qwen 同时读取提示词、音频表示和已有的文本上下文，学习预测下一个目标 token。前向得到 loss，反向再沿这条路径计算梯度。
 
-![录音经 Whisper 和投影层进入 Qwen，监督位置的预测与目标 token 计算 loss，梯度沿模型回传](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/optimizations/audio-training-flow.png)
+![录音经 Whisper 和投影层进入 Qwen，监督位置的预测与目标 token 计算 loss，梯度沿模型回传](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/optimizations/audio-training-flow.png)
 
 读图时，沿实线走一遍前向计算，再从右下角的 loss 沿虚线向左看梯度回传。
 
@@ -79,7 +79,7 @@ Whisper 编码器和卷积适配器参与全量训练。Qwen 层内的注意力�
 
 假设四个完整音频块各有 400、480、560、1,600 帧。为了拼成一个矩形张量，统一补到 1,600 帧，编码器输入就有 **4 × 1,600 = 6,400 个帧位置**。把前三块放一组、最长块单独一组，只需 **3 × 560 + 1 × 1,600 = 3,280 个帧位置**。四块的有效语音内容和标签都保留了。这个例子减少了约 49% 的输入帧位置；整步还有 Qwen、反向传播等计算，步时要单独测量。
 
-![同一组音频分块在统一补齐和两组补齐下的有效帧与填充帧对照](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/2026-12-01-optimizations/whisper-padding.png)
+![同一组音频分块在统一补齐和两组补齐下的有效帧与填充帧对照](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/2026-12-01-optimizations/whisper-padding.png)
 
 #### 3.1.2 分组编码与样本顺序还原
 
@@ -91,7 +91,7 @@ Whisper 编码器和卷积适配器参与全量训练。Qwen 层内的注意力�
 
 从一个 pack 中截取回答前后的 8 个输入位置，其中 3 个位置有预测目标。Qwen 的 Transformer 仍处理全部 8 个位置，因为答案需要前面的提示词和音频作为上下文。到最后一层时，每个位置原本都要从 2,560 维隐藏向量投影到 151,936 个词表分数。通过 `SUPERVISED_HEAD=1`，模型先选出有标签的 3 行，只为它们做词表投影和交叉熵，然后把逐位置损失放回原来的位置。这样省下其余 5 行大矩阵的计算和存储，上游上下文仍可通过有监督位置收到梯度。
 
-![按列对齐 8 个输入位置和它们要预测的下一个 token。原输出头为全部 8 行计算词表分数，监督位置输出头只对第 6、7、8 行算全词表。](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/optimizations/supervised-head.png)
+![按列对齐 8 个输入位置和它们要预测的下一个 token。原输出头为全部 8 行计算词表分数，监督位置输出头只对第 6、7、8 行算全词表。](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/optimizations/supervised-head.png)
 
 #### 3.2.2 回答边界与下一 token 标签对齐
 
@@ -107,7 +107,7 @@ Whisper 编码器和卷积适配器参与全量训练。Qwen 层内的注意力�
 
 注意力用查询向量 Q 和键向量 K 计算相关性。RoPE 根据 token 的位置旋转 Q 和 K，使相关性包含相对位置信息。原路径要分别旋转向量分量、乘以对应位置的正弦和余弦，再相加。优化路径在适用的 NPU 张量上调用 `torch_npu.npu_rotary_mul`，将这些逐元素运算交给融合算子，减少算子下发和中间结果读写。
 
-![RoPE 数值例子。Q 的一对分量从 (3, 4) 旋转到 (0, 5)。原路径分别计算两项再相加，融合路径在一次算子调用内完成这次旋转。](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/optimizations/fused-rope.png)
+![RoPE 数值例子。Q 的一对分量从 (3, 4) 旋转到 (0, 5)。原路径分别计算两项再相加，融合路径在一次算子调用内完成这次旋转。](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/optimizations/fused-rope.png)
 
 沿图中的蓝色路径，可以手算出旋转后的两个分量。绿色路径使用相同的输入和旋转角度，把两项乘积直接用于求和，减少中间张量在算子之间的传递。图中只画了 Q 的一对分量。处理 K 时，也按 K 所在位置取对应的正弦和余弦。
 
@@ -136,7 +136,7 @@ Whisper 编码器和卷积适配器参与全量训练。Qwen 层内的注意力�
 
 LoRA 给原有线性层加上一条可训练的分支。对于每个输入位置，A 先把输入投影成一个 32 维向量 `z`，B 再把它投影到和主分支输出一样的宽度。两条分支相加之前，要给 LoRA 算出的增量乘一个系数，用来调节它对最终输出的影响。本次配置取 `rank = 32`、`alpha = 64`，缩放系数为 `alpha / rank = 2`。
 
-![LoRA 缩放前后对照。以 B 输出 2,560 维为例，原路径投影后缩放 2,560 个数，优化路径先缩放 32 个数再做同一投影。](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/optimizations/lora-scaling.png)
+![LoRA 缩放前后对照。以 B 输出 2,560 维为例，原路径投影后缩放 2,560 个数，优化路径先缩放 32 个数再做同一投影。](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/optimizations/lora-scaling.png)
 
 #### 3.4.2 无偏置投影的等价性与手算示例
 
@@ -165,7 +165,7 @@ LoRA 给原有线性层加上一条可训练的分支。对于每个输入位置
 
 在 Qwen 的 QKV 投影和前馈网络第一层投影中，主分支和 LoRA 分支对同一个输入做不同的投影，但它们需要的第一步相同，都是用本层的 RMSNorm 归一化输入。原来的 NPU 路径只把主分支的投影结果返回给调用方。LoRA 拿到的还是归一化前的输入，只好再算一次。补丁让 MindSpeed 线性层在返回投影结果时，也把已经算好的归一化张量 `u` 一起返回给 LoRA。
 
-![原路径中主分支和 LoRA 各算一次 RMSNorm。复用后先算一次得到 u，再把 u 送入两条分支。](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/optimizations/rmsnorm-reuse.png)
+![原路径中主分支和 LoRA 各算一次 RMSNorm。复用后先算一次得到 u，再把 u 送入两条分支。](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/optimizations/rmsnorm-reuse.png)
 
 #### 3.5.2 两条分支共享输入的数值示例
 
@@ -258,7 +258,7 @@ micro=1 表示每张卡一次前向处理一个 pack。16 张卡并行完成 14 
 
 #### 4.5.2 历史速度配置的滚动 MFU 与显存余量
 
-![GBS16 和 GBS224 在 240 步长音频训练中的滚动 20 步 MFU](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/2026-12-01-optimizations/rolling-mfu.png)
+![GBS16 和 GBS224 在 240 步长音频训练中的滚动 20 步 MFU](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/2026-12-01-optimizations/rolling-mfu.png)
 
 曲线以连续 20 步的**平均步时**计算 MFU，第一点覆盖第 5–24 步。GBS=224 的 217 个窗口全部超过 30%，最低为 30.32%；GBS=16 有 129 个窗口达到 30%。两组均完成 checkpoint 保存，全程无 OOM，均无窗口达到 33%。GBS=224 的最高值出现在训练期间，距离 64 GiB 仅约 345 MiB。整卡 HBM 约每秒采样一次，瞬时余量可能更小。
 
@@ -295,11 +295,11 @@ python3 "$PKG/bin/verify.py" "$RUN_DIR" --start 5 --end 240 --target 30
 
 表中步时与 MFU 取第 5–240 步，包含第 100、200 步手动 GC。差值以第 4.5.3 节同一 GBS 的 10 层交付配置为参照。两次实验的最低采样余量均按 64 GiB 减去全卡中的最高采样占用计算。
 
-![GBS=16 与 GBS=224 的 20 步滚动 MFU，横轴为窗口结束的优化器步](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/2026-12-04-10layers/mfu-10layers-repeat.png)
+![GBS=16 与 GBS=224 的 20 步滚动 MFU，横轴为窗口结束的优化器步](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/2026-12-04-10layers/mfu-10layers-repeat.png)
 
 每条曲线有 217 个点，第一个点取第 5–24 步的平均步时。GBS=16 的窗口范围为 23.56%–30.37%，其中 18 个窗口达到 30%。GBS=224 为 29.00%–30.82%，其中 19 个达到 30%。
 
-![训练阶段每 5 步的最高整卡 HBM，以及包含初始化和保存的全程显存峰值变化](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/2026-12-04-10layers/hbm-10layers-repeat.png)
+![训练阶段每 5 步的最高整卡 HBM，以及包含初始化和保存的全程显存峰值变化](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/2026-12-04-10layers/hbm-10layers-repeat.png)
 
 显存图上半部按 TensorBoard 的步末时间对齐，从第 6 步开始，每 5 步取 16 张卡中观测到的最高占用。下半部按实际运行时间分箱，每 10 秒取一个最高值，并标出累计峰值。两组使用各自的分钟轴，因为每卡累积 14 次的作业耗时更长。图和表合并了训练包内及外部两路 `npu-smi` 采样。瞬时峰值可能高于采样值。
 
@@ -357,4 +357,4 @@ python3 "$PKG/bin/verify.py" "$RUN_DIR" --start 5 --end 240 --target 30
 
 例如 16K、GBS=224 这组，每步名义输入量为 `224 × 16,384 = 3,670,016` 个位置。除以 69.482 秒/步，得到约 52,820 个名义位置/秒；再乘以 46 GFLOP/位置，除以 16 张卡合计的 6,016 TFLOP/s 峰值，得到约 **40.39%**。用实际进入模型的长度求和，得到 **52,770 个输入位置/秒**；差额来自部分 pack 没有恰好装满。这个 MFU 是按任务书估算的模型计算量折算的，算子级设备利用率需要通过 profiler 单独测量。
 
-[训练架构与并行配置](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/README.md) · [早期双机复现记录](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-23-smoke.md)
+[训练架构与并行配置](https://github.com/HuBeiBei625/markdown-assets/blob/master/docs/asr/audiollm-4b/README.md) · [早期双机复现记录](https://github.com/HuBeiBei625/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-23-smoke.md)

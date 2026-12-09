@@ -2,7 +2,7 @@
 
 **一套 1P1D 每秒能稳定接多少请求？遇到长请求突发，普通请求要多久才能恢复？**
 
-![1P1D 容量实验流程图，每步列出输入、处理过程与输出，未确定边界时回到第 3 步复测](https://gitee.com/daaabei/markdown-assets/raw/master/assets/dsv41-capacity/capacity-workflow-20261209.png)
+![1P1D 容量实验流程图，每步列出输入、处理过程与输出，未确定边界时回到第 3 步复测](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/dsv41-capacity/capacity-workflow-20261209.png)
 
 第 1 步和流量分级表使用现网数据。**每秒 2 条、持续 5 分钟** 仅用于演示加压和统计，容量上限待测。
 
@@ -10,7 +10,7 @@
 
 取 2026 年 12 月 8 日 11:00 至 9 日 09:30 的流式 Responses 请求。**全部 350 条用于统计到达时间和失败率。其中 3 条断连，其余 347 条用于统计长度和缓存分布。** 非流式请求全程剔除。
 
-![各输入长度档的请求占比和缓存读取比例](https://gitee.com/daaabei/markdown-assets/raw/master/assets/dsv41-capacity/stream-cache-profile-20261209.png)
+![各输入长度档的请求占比和缓存读取比例](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/dsv41-capacity/stream-cache-profile-20261209.png)
 
 | 要保留的特征 | 现网实测 | 生成时怎么用 |
 |---|---|---|
@@ -94,7 +94,7 @@
 <details>
 <summary>执行细节 · 观测点、四组实验参数、发送误差与停止条件</summary>
 
-![请求经过网关、Router、Prefill 和 Decode 的观测点](https://gitee.com/daaabei/markdown-assets/raw/master/assets/dsv41-capacity/replay-path.png)
+![请求经过网关、Router、Prefill 和 Decode 的观测点](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/dsv41-capacity/replay-path.png)
 
 实际测试前登记各租户模型、并行度、上下文上限、SSE 超时、监控周期、NPU 物理卡与芯片资源数，核实历史日志权限与测试路由隔离。每轮将计划、脱敏请求标识和哈希、决策明细、P/D 资源时序与报告保存在远端 `runs/<run_id>/`。先读 `05_capacity_conclusions.csv` 和 `07_burst_comparison.csv`。每个结论能追溯到策略、租户、配置、流量画像和重复轮次。
 
@@ -109,7 +109,7 @@
 | C 混长 | 固定 B 时钟，分别增加长入、长出、双长比例。以 >32K 输入、>1K 输出分组，用整条新请求替换；单因素轮固定另一侧档位。先提高 5 个百分点，再试 10 个百分点 | Prefill、Decode、KV 的压力转移及短请求受损程度 |
 | D 突发 | 相同总量分别安排在峰前、峰中、峰后及分散时刻。另在稳定容量 70% 的背景上持续运行至少 5 分钟，随后在 1 秒内额外注入 1、2、4、8 条长请求，在实测通过与失败交界处补测 50% 与 90% | 可接受条数、长请求完成率、普通请求退化和恢复 |
 
-![相同背景下的额外突发对照](https://gitee.com/daaabei/markdown-assets/raw/master/assets/dsv41-capacity/burst-pair.png)
+![相同背景下的额外突发对照](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/dsv41-capacity/burst-pair.png)
 
 **发压器按绝对时间调度。** 均匀档第 i 条在 `t0 + i / λ` 发送，i 从 0 开始，λ 为计划 RPS。合成波动轮可取连续活跃块，保留块内相对秒级权重，按目标总数分配到每秒，余数按最大小数余量补齐，秒内按观测偏移或固定种子抖动。明确登记合成拼接。用单调时钟、异步连接池和独立突发连接；默认禁重试。前一条变慢时仍继续调度，限流策略仅作用在网关。
 
@@ -244,7 +244,7 @@ Responses 同时检查事件类型、内部 `response.status` 和截断原因。
 | Responses | `input_tokens` 已含读写；读取取 `input_tokens_details.cached_tokens` | 从终态事件读取 `response.usage.input_tokens_details.cache_write_tokens`。逐轮数组只核对，禁止加到总量上。 |
 | Messages | `input_tokens` 为普通输入，加 `cache_read_input_tokens` 和 `cache_creation_input_tokens` 得总量 | 写入取 `cache_creation_input_tokens`。合并起始和最终事件，按字段保留最后有效累计值；TTL 明细单列。 |
 
-11 月 26 日的跨服务取样中，Updream 与 Kimi 三接口均观测到非零写入，DeepSeek 直连与火山的 Chat / Responses 样本省略写入键。按路由登记能力。缺失留空，显式 0 保留；总输入减读取只能计算未命中量。首轮 P 的输入读写与 D 的输出分别核对，后续轮次按子请求去重。别名冲突、读写之和超总量或断流缺终态时转异常对账。验收覆盖冷写、热读、部分命中、缺失、零、断流和多轮工具调用，逐笔比对引擎、Router、网关与账单。 [字段调研与样例](https://gitee.com/daaabei/markdown-assets/blob/master/docs/token-usage/2026-11-26-api-fields.md)
+11 月 26 日的跨服务取样中，Updream 与 Kimi 三接口均观测到非零写入，DeepSeek 直连与火山的 Chat / Responses 样本省略写入键。按路由登记能力。缺失留空，显式 0 保留；总输入减读取只能计算未命中量。首轮 P 的输入读写与 D 的输出分别核对，后续轮次按子请求去重。别名冲突、读写之和超总量或断流缺终态时转异常对账。验收覆盖冷写、热读、部分命中、缺失、零、断流和多轮工具调用，逐笔比对引擎、Router、网关与账单。 [字段调研与样例](https://github.com/HuBeiBei625/markdown-assets/blob/master/docs/token-usage/2026-11-26-api-fields.md)
 
 </details>
 

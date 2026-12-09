@@ -41,7 +41,7 @@ Updream 取 12 月 9 日复测，外部服务取 11 月 26 日实测。火山 Me
 
 **同名的 `input_tokens` 可能相差一个缓存前缀。** 11 月 26 日 Updream 重发样本中，Chat 和 Responses 直接返回 647 个总输入 token，Messages 返回 7 个普通输入、640 个命中、0 个写入。三者的总输入都是 647。
 
-![同一笔 647 个输入 token 在三种接口中的取值方式](https://gitee.com/daaabei/markdown-assets/raw/master/assets/token-usage/2026-11-26/input-accounting.png)
+![同一笔 647 个输入 token 在三种接口中的取值方式](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/token-usage/2026-11-26/input-accounting.png)
 
 | 对账问题 | 处理规则 |
 |---|---|
@@ -63,4 +63,4 @@ Updream 取 12 月 9 日复测，外部服务取 11 月 26 日实测。火山 Me
 | **P2 写入有效期** | 按有效期拆分写入 | 汇总逐轮分档值 | 补 `cache_creation` 分档 | 先验证 5 分钟和 1 小时实际保留时长，再核对分档之和等于总写入 |
 | **P2 推理明细** | 已有 `reasoning_tokens` | 已有 `reasoning_tokens` | 可补 `output_tokens_details.thinking_tokens` | 推理明细有来源，已包含的输出只计一次 |
 
-[完整调研、原始实测表与验收样例](https://gitee.com/daaabei/markdown-assets/blob/master/docs/token-usage/2026-11-26-api-fields.md)
+[完整调研、原始实测表与验收样例](https://github.com/HuBeiBei625/markdown-assets/blob/master/docs/token-usage/2026-11-26-api-fields.md)

@@ -25,7 +25,7 @@
 
 ## 同一笔输入怎样对账
 
-![Updream 热缓存样本的三条读取路径。Chat 和 Responses 直接读取总输入 647，Messages 将普通输入 7、命中 640 和写入 0 相加，得到同样的 647。](https://gitee.com/daaabei/markdown-assets/raw/master/assets/token-usage/2026-11-26/input-accounting.png)
+![Updream 热缓存样本的三条读取路径。Chat 和 Responses 直接读取总输入 647，Messages 将普通输入 7、命中 640 和写入 0 相加，得到同样的 647。](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/token-usage/2026-11-26/input-accounting.png)
 
 图中使用 Updream 重发样本。首次请求同样是 647 个输入 token，但组成变为普通输入 **7**、读取 **0**、写入 **640**。Chat 和 Responses 的总输入已经包含这三部分；Messages 的 `input_tokens` 只包含普通输入。读取和写入都有独立计量时，普通输入 = 总输入 − 读取 − 写入。对于只报告读取量的接口，总输入 − 读取只能得到**未命中量**，不能据此推算实际写入量。
 

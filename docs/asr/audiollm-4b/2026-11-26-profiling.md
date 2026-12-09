@@ -23,4 +23,4 @@ mkdir -p ./work/profile-review
 cp -a ./profiling-raw/cloud-memory-M100/rank00_717012_20261126094422896_ascend_pt ./work/profile-review/
 ```
 
-历史分析图集中在网页，便于与重新解析的结果核对。[第 10 步显存曲线](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/2026-11-26-handoff/iteration10-memory.png) · [交接总览](https://gitee.com/daaabei/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-26-handoff.md)
+历史分析图集中在网页，便于与重新解析的结果核对。[第 10 步显存曲线](https://raw.githubusercontent.com/HuBeiBei625/markdown-assets/master/assets/asr/audiollm-4b/2026-11-26-handoff/iteration10-memory.png) · [交接总览](https://github.com/HuBeiBei625/markdown-assets/blob/master/docs/asr/audiollm-4b/2026-11-26-handoff.md)
