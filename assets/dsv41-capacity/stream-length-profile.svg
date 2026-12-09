@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="510" viewBox="0 0 1200 510" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>历史流式请求的输入和输出长度分布</title>
+<rect x="0" y="0" width="1200" height="510" rx="0" fill="#f4f8fb"/>
+<text x="38" y="56" font-size="32" font-weight="700" text-anchor="start" fill="#112f46">历史流式请求的输入和输出长度分布</text>
+<text x="38" y="94" font-size="20" font-weight="400" text-anchor="start" fill="#435f73">2026.10.27–11.10   /   102,189 条成功且长度齐全的流式请求   /   1K = 1,024 tokens</text>
+<rect x="28" y="122" width="564" height="353" rx="12" fill="white"/>
+<text x="52" y="167" font-size="25" font-weight="700" text-anchor="start" fill="#2469ac">输入长度</text>
+<text x="568" y="167" font-size="17" font-weight="400" text-anchor="end" fill="#435f73">条数   /   占比</text>
+<text x="52" y="217" font-size="19" font-weight="500" text-anchor="start" fill="#112f46">≤8K</text>
+<rect x="167" y="200" width="228" height="20" rx="4" fill="#eaf0f5"/>
+<rect x="167" y="200" width="225.34" height="20" rx="4" fill="#2469ac"/>
+<text x="486" y="217" font-size="19" font-weight="500" text-anchor="end" fill="#112f46">40,399</text>
+<text x="570" y="217" font-size="19" font-weight="700" text-anchor="end" fill="#2469ac">39.5%</text>
+<text x="52" y="271" font-size="19" font-weight="500" text-anchor="start" fill="#112f46">8K–32K</text>
+<rect x="167" y="254" width="228" height="20" rx="4" fill="#eaf0f5"/>
+<rect x="167" y="254" width="53.29" height="20" rx="4" fill="#2469ac"/>
+<text x="486" y="271" font-size="19" font-weight="500" text-anchor="end" fill="#112f46">9,553</text>
+<text x="570" y="271" font-size="19" font-weight="700" text-anchor="end" fill="#2469ac">9.3%</text>
+<text x="52" y="325" font-size="19" font-weight="500" text-anchor="start" fill="#112f46">32K–128K</text>
+<rect x="167" y="308" width="228" height="20" rx="4" fill="#eaf0f5"/>
+<rect x="167" y="308" width="161.31" height="20" rx="4" fill="#2469ac"/>
+<text x="486" y="325" font-size="19" font-weight="500" text-anchor="end" fill="#112f46">28,920</text>
+<text x="570" y="325" font-size="19" font-weight="700" text-anchor="end" fill="#2469ac">28.3%</text>
+<text x="52" y="379" font-size="19" font-weight="500" text-anchor="start" fill="#112f46">&gt;128K</text>
+<rect x="167" y="362" width="228" height="20" rx="4" fill="#eaf0f5"/>
+<rect x="167" y="362" width="130.06" height="20" rx="4" fill="#2469ac"/>
+<text x="486" y="379" font-size="19" font-weight="500" text-anchor="end" fill="#112f46">23,317</text>
+<text x="570" y="379" font-size="19" font-weight="700" text-anchor="end" fill="#2469ac">22.8%</text>
+<rect x="608" y="122" width="564" height="353" rx="12" fill="white"/>
+<text x="632" y="167" font-size="25" font-weight="700" text-anchor="start" fill="#06786c">输出长度</text>
+<text x="1148" y="167" font-size="17" font-weight="400" text-anchor="end" fill="#435f73">条数   /   占比</text>
+<text x="632" y="217" font-size="19" font-weight="500" text-anchor="start" fill="#112f46">≤128</text>
+<rect x="747" y="200" width="228" height="20" rx="4" fill="#eaf0f5"/>
+<rect x="747" y="200" width="227.14" height="20" rx="4" fill="#06786c"/>
+<text x="1066" y="217" font-size="19" font-weight="500" text-anchor="end" fill="#112f46">40,722</text>
+<text x="1150" y="217" font-size="19" font-weight="700" text-anchor="end" fill="#06786c">39.8%</text>
+<text x="632" y="271" font-size="19" font-weight="500" text-anchor="start" fill="#112f46">128–512</text>
+<rect x="747" y="254" width="228" height="20" rx="4" fill="#eaf0f5"/>
+<rect x="747" y="254" width="220.28" height="20" rx="4" fill="#06786c"/>
+<text x="1066" y="271" font-size="19" font-weight="500" text-anchor="end" fill="#112f46">39,492</text>
+<text x="1150" y="271" font-size="19" font-weight="700" text-anchor="end" fill="#06786c">38.6%</text>
+<text x="632" y="325" font-size="19" font-weight="500" text-anchor="start" fill="#112f46">512–1K</text>
+<rect x="747" y="308" width="228" height="20" rx="4" fill="#eaf0f5"/>
+<rect x="747" y="308" width="65.43" height="20" rx="4" fill="#06786c"/>
+<text x="1066" y="325" font-size="19" font-weight="500" text-anchor="end" fill="#112f46">11,730</text>
+<text x="1150" y="325" font-size="19" font-weight="700" text-anchor="end" fill="#06786c">11.5%</text>
+<text x="632" y="379" font-size="19" font-weight="500" text-anchor="start" fill="#112f46">1K–4K</text>
+<rect x="747" y="362" width="228" height="20" rx="4" fill="#eaf0f5"/>
+<rect x="747" y="362" width="50.97" height="20" rx="4" fill="#06786c"/>
+<text x="1066" y="379" font-size="19" font-weight="500" text-anchor="end" fill="#112f46">9,137</text>
+<text x="1150" y="379" font-size="19" font-weight="700" text-anchor="end" fill="#06786c">8.9%</text>
+<text x="632" y="433" font-size="19" font-weight="500" text-anchor="start" fill="#112f46">&gt;4K</text>
+<rect x="747" y="416" width="228" height="20" rx="4" fill="#eaf0f5"/>
+<rect x="747" y="416" width="6.18" height="20" rx="4" fill="#06786c"/>
+<text x="1066" y="433" font-size="19" font-weight="500" text-anchor="end" fill="#112f46">1,108</text>
+<text x="1150" y="433" font-size="19" font-weight="700" text-anchor="end" fill="#06786c">1.1%</text>
+</svg>

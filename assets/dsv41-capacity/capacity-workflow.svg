@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="766" viewBox="0 0 1200 766" font-family="Arial, PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif"><title>从全周期历史流量到 1P1D 容量边界</title>
+<rect x="0" y="0" width="1200" height="766" rx="0" fill="#f4f8fb"/>
+<rect x="0" y="0" width="1200" height="86" rx="0" fill="#112f46"/>
+<text x="42" y="55" font-size="34" font-weight="700" text-anchor="start" fill="white">从全周期历史流量到 1P1D 容量边界</text>
+<text x="200" y="132" font-size="24" font-weight="600" text-anchor="middle" fill="#435f73">输入</text>
+<text x="600" y="132" font-size="24" font-weight="600" text-anchor="middle" fill="#435f73">处理过程</text>
+<text x="1000" y="132" font-size="24" font-weight="600" text-anchor="middle" fill="#435f73">输出</text>
+<rect x="25" y="154" width="350" height="89" rx="10" fill="#ffffff"/>
+<text x="200" y="189" font-size="23" font-weight="700" text-anchor="middle" fill="#112f46">历史归档</text>
+<text x="200" y="220" font-size="18" font-weight="400" text-anchor="middle" fill="#435f73">全期 568,207 条客户请求</text>
+<rect x="409" y="154" width="382" height="89" rx="10" fill="#112f46"/>
+<text x="600" y="189" font-size="23" font-weight="700" text-anchor="middle" fill="white">01   筛选流式请求</text>
+<text x="600" y="220" font-size="18" font-weight="400" text-anchor="middle" fill="#e2f1ff">保留异常到达，单独统计有效长度</text>
+<rect x="825" y="154" width="350" height="89" rx="10" fill="#ddf3ed"/>
+<text x="1000" y="189" font-size="23" font-weight="700" text-anchor="middle" fill="#06786c">到达节奏与长度分布</text>
+<text x="1000" y="220" font-size="16" font-weight="400" text-anchor="middle" fill="#255854">105,243 次到达，102,189 条有完整长度</text>
+<text x="392" y="206" font-size="26" font-weight="600" text-anchor="middle" fill="#435f73">→</text>
+<text x="808" y="206" font-size="26" font-weight="600" text-anchor="middle" fill="#435f73">→</text>
+<path fill="#06786c" d="M598 243h4v10h6l-8 9-8-9h6z"/>
+<rect x="25" y="263" width="350" height="89" rx="10" fill="#ffffff"/>
+<text x="200" y="298" font-size="23" font-weight="700" text-anchor="middle" fill="#112f46">联合分布与任务模板</text>
+<text x="200" y="329" font-size="18" font-weight="400" text-anchor="middle" fill="#435f73">60 条原生流式正文供参考</text>
+<rect x="409" y="263" width="382" height="89" rx="10" fill="#112f46"/>
+<text x="600" y="298" font-size="23" font-weight="700" text-anchor="middle" fill="white">02   构造新请求</text>
+<text x="600" y="329" font-size="18" font-weight="400" text-anchor="middle" fill="#e2f1ff">替换正文，对比冷缓存与预热缓存</text>
+<rect x="825" y="263" width="350" height="89" rx="10" fill="#ddf3ed"/>
+<text x="1000" y="298" font-size="23" font-weight="700" text-anchor="middle" fill="#06786c">发送计划</text>
+<text x="1000" y="329" font-size="18" font-weight="400" text-anchor="middle" fill="#255854">逐条确定时刻、长度和前缀组</text>
+<text x="392" y="315" font-size="26" font-weight="600" text-anchor="middle" fill="#435f73">→</text>
+<text x="808" y="315" font-size="26" font-weight="600" text-anchor="middle" fill="#435f73">→</text>
+<path fill="#06786c" d="M598 352h4v10h6l-8 9-8-9h6z"/>
+<rect x="25" y="372" width="350" height="89" rx="10" fill="#ffffff"/>
+<text x="200" y="407" font-size="23" font-weight="700" text-anchor="middle" fill="#112f46">发送计划与一套 1P1D</text>
+<text x="200" y="438" font-size="18" font-weight="400" text-anchor="middle" fill="#435f73">L4 对应全期流式到达量</text>
+<rect x="409" y="372" width="382" height="89" rx="10" fill="#112f46"/>
+<text x="600" y="407" font-size="23" font-weight="700" text-anchor="middle" fill="white">03   分档加压</text>
+<text x="600" y="438" font-size="18" font-weight="400" text-anchor="middle" fill="#e2f1ff">依次测稳态、峰谷、混长和突发</text>
+<rect x="825" y="372" width="350" height="89" rx="10" fill="#ddf3ed"/>
+<text x="1000" y="407" font-size="23" font-weight="700" text-anchor="middle" fill="#06786c">请求记录与资源监控</text>
+<text x="1000" y="438" font-size="18" font-weight="400" text-anchor="middle" fill="#255854">收发时刻、终态、队列与资源</text>
+<text x="392" y="424" font-size="26" font-weight="600" text-anchor="middle" fill="#435f73">→</text>
+<text x="808" y="424" font-size="26" font-weight="600" text-anchor="middle" fill="#435f73">→</text>
+<path fill="#06786c" d="M598 461h4v10h6l-8 9-8-9h6z"/>
+<rect x="25" y="481" width="350" height="89" rx="10" fill="#ffffff"/>
+<text x="200" y="516" font-size="23" font-weight="700" text-anchor="middle" fill="#112f46">请求记录与监控数据</text>
+<text x="200" y="547" font-size="18" font-weight="400" text-anchor="middle" fill="#435f73">按档位、轮次和租户分组</text>
+<rect x="409" y="481" width="382" height="89" rx="10" fill="#112f46"/>
+<text x="600" y="516" font-size="23" font-weight="700" text-anchor="middle" fill="white">04   统计结果</text>
+<text x="600" y="547" font-size="18" font-weight="400" text-anchor="middle" fill="#e2f1ff">按发出时间归组，按结束时间计数</text>
+<rect x="825" y="481" width="350" height="89" rx="10" fill="#ddf3ed"/>
+<text x="1000" y="516" font-size="23" font-weight="700" text-anchor="middle" fill="#06786c">各档表现</text>
+<text x="1000" y="547" font-size="18" font-weight="400" text-anchor="middle" fill="#255854">成功率、时延、达标吞吐和积压</text>
+<text x="392" y="533" font-size="26" font-weight="600" text-anchor="middle" fill="#435f73">→</text>
+<text x="808" y="533" font-size="26" font-weight="600" text-anchor="middle" fill="#435f73">→</text>
+<path fill="#06786c" d="M598 570h4v10h6l-8 9-8-9h6z"/>
+<rect x="25" y="590" width="350" height="89" rx="10" fill="#ffffff"/>
+<text x="200" y="625" font-size="23" font-weight="700" text-anchor="middle" fill="#112f46">各档表现与验收门槛</text>
+<text x="200" y="656" font-size="18" font-weight="400" text-anchor="middle" fill="#435f73">关键档独立复测三轮</text>
+<rect x="409" y="590" width="382" height="89" rx="10" fill="#06786c"/>
+<text x="600" y="625" font-size="23" font-weight="700" text-anchor="middle" fill="white">05   判定容量</text>
+<text x="600" y="656" font-size="18" font-weight="400" text-anchor="middle" fill="#e2f1ff">比较通过档与失败档，验证恢复</text>
+<rect x="825" y="590" width="350" height="89" rx="10" fill="#ddf3ed"/>
+<text x="1000" y="625" font-size="23" font-weight="700" text-anchor="middle" fill="#06786c">容量报告</text>
+<text x="1000" y="656" font-size="18" font-weight="400" text-anchor="middle" fill="#255854">稳定速率、突发上限和恢复时间</text>
+<text x="392" y="642" font-size="26" font-weight="600" text-anchor="middle" fill="#435f73">→</text>
+<text x="808" y="642" font-size="26" font-weight="600" text-anchor="middle" fill="#435f73">→</text>
+<text x="600" y="735" font-size="22" font-weight="700" text-anchor="middle" fill="#06786c">若尚未确认边界，回到第 3 步调整发送速率并复测。</text>
+</svg>
