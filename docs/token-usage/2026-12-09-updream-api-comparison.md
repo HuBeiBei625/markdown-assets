@@ -17,10 +17,12 @@
 
 **厂商对照 · 缓存命中与写入**
 
-每格依次列出**命中 / 写入**，单位为 token，取各自样本中观测到的最大值。两项可能来自不同请求。**空白**表示未实测，**未返回**表示已测但响应缺少该字段，**0** 表示字段存在且样本值均为零。
+表中字段均从 `usage` 开始读取。每格按 **命中 / 写入** 排列，单位为 token。两项各取实测最大值，可能来自不同请求。**空白**表示未实测，**未返回**表示响应缺少该字段，**0** 表示字段存在且样本值均为零。
 
 | 厂商 / 模型 | Chat Completions | Responses | Messages |
 |---|---|---|---|
+| **命中字段（左值）** | `prompt_tokens_details.cached_tokens` | `input_tokens_details.cached_tokens` | `cache_read_input_tokens` |
+| **写入字段（右值）** | `prompt_tokens_details.cache_write_tokens` | `input_tokens_details.cache_write_tokens` | `cache_creation_input_tokens` |
 | **Updream** | 384 / 384 | 384 / 384 | 384 / 384 |
 | [DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion/) · Flash | 1,024 / 未返回 | 512 / 未返回 | 512 / 0 |
 | [火山方舟](https://docs.volcengine.com/docs/ark/context-cache?lang=zh) · DeepSeek V4.1 Flash | 640 / 未返回 | 640 / 未返回 | 640 / 0 |
@@ -32,6 +34,12 @@
 | [阿里云百炼](https://help.aliyun.com/zh/model-studio/explicit-cache-qwen4) |  |  |  |
 | [AWS Bedrock](https://docs.aws.amazon.com/bedrock/latest/userguide/prompt-caching.html) |  |  |  |
 | [Mistral](https://docs.mistral.ai/inference/conversations/advanced/prompt-caching) |  |  |  |
+
+**厂商额外字段**（均相对 `usage`）
+
+- **Updream Chat** 同时返回 `prompt_tokens_details.created_cache_tokens`，与表中写入量相同，只计一次。
+- **DeepSeek Chat** 还用 `prompt_cache_hit_tokens` 表示命中。`prompt_cache_miss_tokens` 表示未命中，不能用它推算写入量。
+- **Kimi K3** 的 Chat 和 Messages 样本还出现了顶层 `cached_tokens`，与对应命中量相同。Messages 的 `cache_creation.ephemeral_5m_input_tokens` 和 `cache_creation.ephemeral_1h_input_tokens` 是写入量的分档明细。
 
 Updream 取 12 月 9 日复测，外部服务取 11 月 26 日实测。火山 Messages 使用 `/compatible/v1/messages`。各组输入长度不同，数值仅用于确认字段是否返回及是否出现非零值，不能据此比较命中率。
 
