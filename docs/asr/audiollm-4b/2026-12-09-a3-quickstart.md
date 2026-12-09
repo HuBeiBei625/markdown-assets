@@ -1,10 +1,14 @@
 # AudioLLM-4B 在昇腾 A3 上的开箱训练与 A2 对照
 
-2026-12-09 · ASR 4K · 单机 8 卡、16 个 die · CANN 9.1.0 / ms-swift 4.5.3
+2026-12-09 · ASR 4K / 16K · 单机 8 卡、16 个 die · CANN 9.1.0 / ms-swift 4.5.3
 
-**A3 上可以沿用 Whisper 前 10 层重计算的交付配置。** 在单机 16 个 die 上，GBS=224 连续训练 240 步，平均 **11.760 秒/步**，按任务书折算的 MFU 为 **42.02%**，全程最低采样显存余量 **7.66 GiB**。GBS=16 同样跑完 240 步，最低余量 **8.21 GiB**。两组均无 OOM，主模型和 LoRA 适配器分别保存成功。
+**4K 使用 Whisper 前 10 层重计算。** 在单机 16 个 die 上，GBS=224 连续训练 240 步，平均 **11.760 秒/步**，按任务书折算的 MFU 为 **42.02%**，全程最低采样显存余量 **7.66 GiB**。GBS=16 同样跑完 240 步，最低余量 **8.21 GiB**。两组均无 OOM，主模型和 LoRA 适配器分别保存成功。
 
-本文记录从 A2 工程迁移到 A3 镜像时做的适配。已有 A3 工程可从[第 2 节](#quickstart)开始复跑，核对验收结果可直接看[第 3 节](#results)。模型结构和各项优化原理见[训练调优文档](./optimizations.md)。
+**16K 使用 Whisper 全 32 层和 Qwen 前 24 层重计算。** 两组各完成 240 步。GBS=224 平均 **53.625 秒/步**，名义 MFU **52.33%**，最紧张的 die 仍有 **7.35 GiB** 采样余量。
+
+[4K 启动](#quickstart) · [4K 双平台对照](#results) · [16K 启动与实测](#a3-16k) · [复算步时、MFU 和显存](#verify)
+
+模型结构和各项优化原理见[训练调优文档](./optimizations.md)。
 
 ## 1　镜像与工程准备
 
@@ -16,8 +20,8 @@
 | 模型栈 | ms-swift 4.5.3，mcore-bridge 1.6.4，Transformers 5.17.0，PEFT 0.20.0 |
 | 语音组件 | 项目专用 Whisper、AudioLLM 模型和模板，kaldi-native-fbank 1.22.3（CPython 3.12 / AArch64） |
 | 训练参数 | BF16，LoRA rank 32、alpha 64，语言模型学习率 1e-5，音频编码器学习率 1e-6 |
-| 并行与输入 | DP=16，TP=PP=CP=1，micro batch=1，流式 packing，长度上限 4096，数据种子 42 |
-| 重计算 | Whisper 编码器第 1–10 层开启，第 11–32 层关闭，Qwen 关闭重计算 |
+| 并行与输入 | DP=16，TP=PP=CP=1，micro batch=1，流式 packing，数据种子 42，长度上限 4096 或 16384 |
+| 重计算 | 4K 使用 Whisper 前 10 层、Qwen 关闭。16K 使用 Whisper 全 32 层、Qwen 前 24 层 |
 
 ### 1.1　从 A2 迁移时改了哪些地方
 
@@ -26,7 +30,7 @@
 | 迁移位置 | 处理方式 | 验证点 |
 |---|---|---|
 | ms-swift | 从镜像 4.5.3 建立项目内副本，接入模型和模板注册、按 rank 与 worker 分片的流式 packing、逐步计时、主模型与 LoRA 分开保存 | 日志显示 `swift.__version__: 4.5.3`，模型类型为 `audiollm_qwen3` |
-| Transformers | 保留镜像 5.17.0，接入项目 Whisper 实现。原工程 5.9.0 对 tokenizers 的版本上限与镜像 0.23.2 冲突 | 能导入 WhisperEncoder，16 个 rank 均打印 `layers=10/32` |
+| Transformers | 保留镜像 5.17.0，接入项目 Whisper 实现。原工程 5.9.0 对 tokenizers 的版本上限与镜像 0.23.2 冲突 | 能导入 WhisperEncoder，16 个 rank 均打印对应层数（4K 为 `layers=10/32`，16K 为 `layers=32/32`） |
 | mcore-bridge 与 MindSpeed | 移植监督位置输出头、融合 RoPE、LoRA 缩放前移、RMSNorm 结果复用。LoRA 补丁按新版的 FP8 上下文重新定位 | 运行日志中核对两路 RoPE 与 LoRA 缩放标记，再逐步比较 loss |
 | 权重与音频 | 从同一份清单按种子 1234 构造初始权重，恢复本地音频路径。离线读取模型并关闭远端版本检查 | 核对权重、噪声清单、训练清单和长音频文件摘要 |
 | 监控 | 按物理 die 编号解析 `npu-smi info`，同时保留卡号和芯片号的映射 | 每轮采样覆盖 0–15 共 16 个设备，容量均为 65536 MiB |
@@ -38,10 +42,11 @@
 ```text
 src/asr_4b_ascend/        原始训练工程
 src/a3-overlay/           swift、bridge、hf、mindspeed 与 sources.json
-src/a3-handoff/bin/       launch.py 和逐 die 采样器
+src/a3-16k/               16K 专用依赖，含逐 rank 的 pack 长度和音频帧数记录
+src/a3-handoff/bin/       4K 用 launch.py，16K 用 launch_16k.py
 src/python312/            AArch64 语音依赖
 data/init/assets/         qwen3_4b_s2、adapter_config、whisper_processor
-data/long-mix.jsonl       两组训练共用的输入清单
+data/long-mix.jsonl       4K 和 16K 共用的输入清单
 data/synthetic-input.tar  本次生成的音频和噪声备份
 scripts/                  导入检查、通信检查和启动脚本
 runs/                     每次运行单独建目录
@@ -64,7 +69,7 @@ sha256sum data/long-mix.jsonl /workspace/dataset_0000/audio/synth/006451.wav
 
 <a id="quickstart"></a>
 
-## 2　先跑 12 步，再跑两组 240 步
+## 2　4K 启动：先跑 12 步，再跑两组 240 步
 
 ### 2.1　预检
 
@@ -132,11 +137,11 @@ run_a3 224 12
 run_a3 16 240 && run_a3 224 240
 ```
 
-重计算层数可以通过 `ASR4B_WHISPER_CHECKPOINT_LAYERS` 在 **0–32** 之间调整。例如 `ASR4B_WHISPER_CHECKPOINT_LAYERS=12 run_a3 224 12` 仅对这次短测启用前 12 层重计算。下文全部正式成绩使用默认 10 层。
+重计算层数可以通过 `ASR4B_WHISPER_CHECKPOINT_LAYERS` 在 **0–32** 之间调整。例如 `ASR4B_WHISPER_CHECKPOINT_LAYERS=12 run_a3 224 12` 仅对这次短测启用前 12 层重计算。第 3 节的 4K 成绩使用默认 10 层。
 
 <a id="results"></a>
 
-## 3　A3 单机与 A2 双机实测
+## 3　4K 在 A3 单机与 A2 双机上的实测
 
 A2 采用 12 月 4 日两台 8 卡 910B3 的 10 层配置复跑数据，A3 采用 12 月 8 日单机 8 卡、16 die 的实测。两侧均有 16 个数据并行进程。硬件、机间通信和软件栈同时变化，表中差值代表整套环境的端到端变化。
 
@@ -196,9 +201,117 @@ A2 采用 12 月 4 日两台 8 卡 910B3 的 10 层配置复跑数据，A3 采�
 
 GBS=224 的最低余量比 5 GiB 门槛多 **2.66 GiB**。这次验证覆盖单机 16 个 die 和所用长音频分布。周期采样可能错过短时峰值，扩至 224 卡后还要用实际通信拓扑复核每个 rank 的余量。
 
-## 4　从输出目录复算
+<a id="a3-16k"></a>
 
-将 `RUN_DIR` 设为上面函数打印的某个 **240 步**运行目录。`launch0.json` 记录实际启动参数，`inputs.json` 记录输入摘要，`node0.log` 包含融合路径和训练日志。以下命令直接使用逐步计时和设备级 HBM 数据。若移植到其他版本，先确认 `train_speed(s/it)` 记录单步间隔；本工程的回调另写 `train/step_times.tsv` 用于交叉核对。
+## 4　16K 长音频训练与 A3 实测
+
+本轮沿用第 1 节的镜像、初始模型、LoRA 权重、噪声列表和 40,078 行长音频清单。16K 指一个 pack 中多条样本合计最多 16,384 个位置。下表列出从 4K 切换到 16K 时需要一起调整的参数。
+
+| 项目 | 4K | 16K |
+|---|---|---|
+| 启动器 | `launch.py` | `launch_16k.py` |
+| `OVERLAY` | `src/a3-overlay` | `src/a3-16k` |
+| `max_length` / `packing_length` | 4096 / 4096 | 16384 / 16384 |
+| Whisper 梯度检查点 | 前 10 层 | 全部 32 层 |
+| Qwen 重计算 | 关闭 | `full` + `block`，前 24/36 层整层重算 |
+| 每次更新的累积次数 | GBS=16 时 1 次，GBS=224 时 14 次 | 同左，单机 16 路数据并行 |
+| 名义计算量 | 32.4 GFLOP/位置 | 46 GFLOP/位置 |
+
+### 4.1　预检和启动
+
+先完成第 1.2 节的输入检查。已部署的 A3 工程包含 `scripts/train16k.sh` 和 `scripts/watch_dcmi_hbm.py`。前者会切换到工程根目录，迁移工程后要同步修改其中的 `cd` 路径。启动前在项目根目录执行下列预检。子 shell 内的设置只对这次检查生效。
+
+```bash
+(
+    set -eu
+    export ASR4B_HOME="$PWD/src/asr_4b_ascend" OVERLAY="$PWD/src/a3-16k"
+    export MODEL="$PWD/data/init/assets/qwen3_4b_s2"
+    export ADAPTER="$PWD/data/init/assets/adapter_config"
+    export WHISPER_MODEL_DIR="$PWD/data/init/assets/whisper_processor"
+    export DATASET="$PWD/data/long-mix.jsonl"
+    export NOISE_LIST=/workspace/dataset_0000/noise_local.scp
+    export KALDI_PYTHON_PATH="$PWD/src/python312"
+    export NNODES=1 NODE_RANK=0 NPROC_PER_NODE=16 MASTER_PORT=29639
+    export ASR4B_WHISPER_CHECKPOINT_LAYERS=32 QWEN_RECOMPUTE_LAYERS=24
+    export RUN_DIR="$PWD/runs/check-16k" GBS=224 TRAIN_ITERS=240
+    python3 src/a3-handoff/bin/launch_16k.py optimized --preflight
+)
+```
+
+出现 `preflight OK` 后，按顺序运行两组。脚本的三个参数依次是运行目录名、GBS 和 Qwen 重计算层数。第三个参数默认 24，脚本将 Whisper 固定为 32 层。每组独立加载初始权重，自动启动两路 HBM 采样，并在第 240 步保存主模型和 LoRA 适配器。
+
+```bash
+mkdir -p runs
+run_id=$(date +%Y%m%d-%H%M%S)
+echo "runs/16k-$run_id-gbs16  runs/16k-$run_id-gbs224"
+bash scripts/train16k.sh "16k-$run_id-gbs16" 16 24 &&
+    bash scripts/train16k.sh "16k-$run_id-gbs224" 224 24
+```
+
+在对应运行目录中查看 `node0.log`，应有 16 个 rank 的 `layers=32/32` 记录。核对 `train/args.json` 中的 `recompute_granularity=full`、`recompute_method=block`、`recompute_num_layers=24`。`probe/rank-*.csv` 每行对应一个实际送入模型的 pack，记录输入长度、至少 45 秒的音频数量和最大有效帧数。
+
+### 4.2　吞吐、loss 与长音频覆盖
+
+两组训练退出码均为 0，均完成主模型与 LoRA 适配器保存。每步 loss 和梯度范数均为有限值。GBS=224 每次更新处理的 pack 数是 GBS=16 的 14 倍，两条 loss 轨迹对应不同的累计数据量。
+
+| 指标 | GBS=16 | GBS=224 |
+|---|---:|---:|
+| 第 5–240 步平均秒数 | 4.1114 | 53.6252 |
+| 名义 MFU | **48.75%** | **52.33%** |
+| 第 1 步 → 第 240 步 loss | 11.93045807 → 11.71067333 | 11.93053246 → 11.69531345 |
+| 实际处理的 pack 数 | 3,840 | 53,760 |
+| 实测 pack 长度 | 16,318–16,384 | 16,318–16,384 |
+| ≥45 秒音频出现次数 | 1,368 | 18,287 |
+| 含长音频的更新步数 | 132/240 | 239/240 |
+| 消费过长音频的 rank | 16/16 | 16/16 |
+
+16K 同样按第 5–240 步的平均耗时计算，保留第 100、200 步的主动 GC。公式中的 46 GFLOP/位置来自任务书的 16K 估算，已包含对长序列注意力计算量的估计。比较 4K 和 16K 时要同时看步时与处理的位置数。
+
+```text
+16K 名义 MFU (%) = 100 × GBS × 16384 × 46e9 / (平均秒数 × 16 × 376e12)
+```
+
+![A3 16K 两组训练的单步 MFU 和 20 步滚动 MFU，第 100、200 步标出主动 GC](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/2026-12-09-a3/16k-mfu-steps.png)
+
+实线从第 24 步开始，首个窗口覆盖第 5–24 步。GBS=16 的 20 步滚动 MFU 为 **46.53%–51.10%**，GBS=224 为 **52.10%–52.48%**。GBS=224 在第 100、200 步也有单步回落，滚动窗口内的波动较小。
+
+此前 A2 的 16K 实验使用标准合成清单，运行 120 步并关闭末步导出。本轮 A3 使用额外混入长音频的清单，并执行 240 步和末步导出。两次实验的输入和窗口不同，因此这里单列 A3 结果。[A2 的 16K 历史记录](./optimizations.md)
+
+### 4.3　显存变化和 5 GiB 余量
+
+两组均无 OOM，**16 个 die 全部保留了至少 5 GiB 的采样余量**。GBS=224 在第 200–220 步的最低余量为 7.40 GiB，全程最低值出现在更晚的第 232–233 步，仍比门槛多 2.35 GiB。
+
+![A3 16K 两组训练逐步 HBM 采样峰值、累计峰值和 59 GiB 占用上限](https://gitee.com/daaabei/markdown-assets/raw/master/assets/asr/audiollm-4b/2026-12-09-a3/16k-hbm-steps.png)
+
+图中按 `train/step_times.tsv` 的步结束时间分组，取每步内 `hbm0.csv` 和 `dcmi-hbm.csv` 在全部 16 个 die 上观测到的最高占用。GBS=224 的 DCMI 在第 232 步、npu-smi 在第 233 步都采到 die 4 占用 58,009 MiB。第 240 步结束到进程退出的采样另列在下表，覆盖检查点写出。
+
+| 指标 | GBS=16 | GBS=224 |
+|---|---:|---:|
+| 训练采样峰值 | 56.41 GiB | 56.65 GiB |
+| 峰值位置 | die 4，第 230 步 | die 4，第 232–233 步 |
+| 第 240 步后至退出的采样峰值 | 52.64 GiB | 56.65 GiB |
+| 全程最低采样余量 | **7.59 GiB** | **7.35 GiB** |
+
+各 die 从启动到退出的 HBM 峰值如下，单位 GiB。
+
+| Die | GBS=16 | GBS=224 | Die | GBS=16 | GBS=224 |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 56.31 | 56.39 | 8 | 55.95 | 56.35 |
+| 1 | 56.16 | 56.43 | 9 | 56.16 | 56.28 |
+| 2 | 56.27 | 56.40 | 10 | 56.16 | 56.34 |
+| 3 | 55.92 | 56.17 | 11 | 56.07 | 56.24 |
+| 4 | **56.41** | **56.65** | 12 | 56.19 | 56.41 |
+| 5 | 55.81 | 56.00 | 13 | 55.82 | 55.98 |
+| 6 | 56.34 | 56.54 | 14 | 56.35 | 56.45 |
+| 7 | 56.12 | 56.28 | 15 | 56.20 | 56.26 |
+
+周期采样可能遗漏瞬时峰值。以上余量适用于本轮 A3 单机 16 die 的长音频负载。扩展到 224 卡时，需要在实际通信拓扑下重新核对各 rank 的 HBM 占用。
+
+<a id="verify"></a>
+
+## 5　从 4K 和 16K 输出目录复算
+
+将 `RUN_DIR` 设为某个 **240 步**运行目录，例如在第 4.1 节的同一会话中执行 `RUN_DIR="$PWD/runs/16k-$run_id-gbs224"`。脚本依据 `train/args.json` 选取 4K 或 16K 的计算量，并核对表中的默认重计算配置。`launch0.json` 记录实际启动参数，`inputs.json` 记录输入摘要，`node0.log` 包含融合路径和训练日志。以下命令直接使用逐步计时和设备级 HBM 数据。若移植到其他版本，先确认 `train_speed(s/it)` 记录单步间隔；本工程的回调另写 `train/step_times.tsv` 用于交叉核对。
 
 ```bash
 python3 - "$RUN_DIR" <<'PY'
@@ -207,24 +320,41 @@ p = pathlib.Path(sys.argv[1])
 cfg = json.loads((p / 'launch0.json').read_text())
 assert (p / 'node0.rc').read_text().strip() == '0'
 assert cfg['world'] == 16 and cfg['steps'] == 240
-assert cfg['env']['ASR4B_WHISPER_CHECKPOINT_LAYERS'] == '10'
+args = json.loads((p / 'train/args.json').read_text())
+length = args['packing_length']
+assert length == args['max_length'] and length in (4096, 16384)
+whisper, flops = {4096: ('10', 32.4e9), 16384: ('32', 46e9)}[length]
+assert cfg['env']['ASR4B_WHISPER_CHECKPOINT_LAYERS'] == whisper
+assert args['vit_gradient_checkpointing']
+if length == 16384:
+    assert args['recompute_granularity'] == 'full'
+    assert args['recompute_method'] == 'block' and args['recompute_num_layers'] == 24
+else:
+    assert args['recompute_granularity'] in (None, 'none')
 with (p / 'train/logging.jsonl').open() as f:
     rows = [r for r in map(json.loads, f) if 'loss' in r]
 assert [r['iteration'] for r in rows] == [f'{i}/240' for i in range(1, 241)]
 seconds = statistics.mean(r['train_speed(s/it)'] for r in rows[4:])
-mfu = 100 * cfg['gbs'] * 4096 * 32.4e9 / (seconds * 16 * 376e12)
+mfu = 100 * cfg['gbs'] * length * flops / (seconds * 16 * 376e12)
 print('step_s, MFU_pct, final_loss', seconds, mfu, rows[-1]['loss'])
 peak = {}
-with (p / 'hbm0.csv').open() as f:
-    for r in csv.DictReader(f):
-        die = int(r['device'])
-        assert int(r['total_MiB']) == 65536
-        peak[die] = max(peak.get(die, 0), int(r['used_MiB']) / 1024)
-assert set(peak) == set(range(16))
+sources = [p / 'hbm0.csv']
+if length == 16384 or (p / 'dcmi-hbm.csv').exists():
+    sources.append(p / 'dcmi-hbm.csv')
+for source in sources:
+    seen = set()
+    with source.open() as f:
+        for r in csv.DictReader(f):
+            die = int(r['device'])
+            seen.add(die)
+            assert int(r['total_MiB']) == 65536
+            peak[die] = max(peak.get(die, 0), int(r['used_MiB']) / 1024)
+    assert seen == set(range(16))
 for die in sorted(peak):
     print('die, peak_GiB, free_GiB', die, peak[die], 64 - peak[die])
+print('peak_GiB, min_free_GiB', max(peak.values()), 64 - max(peak.values()))
 assert 64 - max(peak.values()) >= 5
 PY
 ```
 
-确认 `node0.rc` 为 0，并检查 `train/checkpoint-240/` 与 `train/checkpoint-240-adapter/` 中的权重文件。复核 loss 时，按 `iteration` 将本轮 `train/logging.jsonl` 与同 GBS 的 A2 基线逐步匹配。
+确认 `node0.rc` 为 0，并检查 `train/checkpoint-240/` 与 `train/checkpoint-240-adapter/` 中的权重文件。跨平台复核 loss 时，应先确认初始权重、输入和 GBS 一致，再按 `iteration` 匹配两侧的 `train/logging.jsonl`。
