@@ -31,10 +31,10 @@
 <path fill="#06786c" d="M598 352h4v10h6l-8 9-8-9h6z"/>
 <rect x="25" y="372" width="350" height="89" rx="10" fill="#ffffff"/>
 <text x="200" y="407" font-size="23" font-weight="700" text-anchor="middle" fill="#112f46">发送计划与一套 1P1D</text>
-<text x="200" y="438" font-size="18" font-weight="400" text-anchor="middle" fill="#435f73">L4 对应全期流式到达量</text>
+<text x="200" y="438" font-size="18" font-weight="400" text-anchor="middle" fill="#435f73">L4 取繁忙小时的 521 条请求</text>
 <rect x="409" y="372" width="382" height="89" rx="10" fill="#112f46"/>
 <text x="600" y="407" font-size="23" font-weight="700" text-anchor="middle" fill="white">03   分档加压</text>
-<text x="600" y="438" font-size="18" font-weight="400" text-anchor="middle" fill="#e2f1ff">依次测稳态、峰谷、混长和突发</text>
+<text x="600" y="438" font-size="18" font-weight="400" text-anchor="middle" fill="#e2f1ff">8 档 × 4 组，覆盖 50% 至 500%</text>
 <rect x="825" y="372" width="350" height="89" rx="10" fill="#ddf3ed"/>
 <text x="1000" y="407" font-size="23" font-weight="700" text-anchor="middle" fill="#06786c">请求记录与资源监控</text>
 <text x="1000" y="438" font-size="18" font-weight="400" text-anchor="middle" fill="#255854">收发时刻、终态、队列与资源</text>
