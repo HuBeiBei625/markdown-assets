@@ -22,7 +22,7 @@
 <text x="200" y="329" font-size="18" font-weight="400" text-anchor="middle" fill="#435f73">60 条原生流式正文供参考</text>
 <rect x="409" y="263" width="382" height="89" rx="10" fill="#112f46"/>
 <text x="600" y="298" font-size="23" font-weight="700" text-anchor="middle" fill="white">02   构造新请求</text>
-<text x="600" y="329" font-size="18" font-weight="400" text-anchor="middle" fill="#e2f1ff">替换正文，对比冷缓存与预热缓存</text>
+<text x="600" y="329" font-size="18" font-weight="400" text-anchor="middle" fill="#e2f1ff">生成新请求，按会话自然复用前文</text>
 <rect x="825" y="263" width="350" height="89" rx="10" fill="#ddf3ed"/>
 <text x="1000" y="298" font-size="23" font-weight="700" text-anchor="middle" fill="#06786c">发送计划</text>
 <text x="1000" y="329" font-size="18" font-weight="400" text-anchor="middle" fill="#255854">逐条确定时刻、长度和前缀组</text>
