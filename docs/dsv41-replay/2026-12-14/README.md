@@ -1,6 +1,6 @@
-# vLLM-Ascend Prefill 故障定位：128 行查询为何收到 7,733 行的偏移
+# vLLM-Ascend Prefill 故障定位｜128 行查询为何收到 7,733 行的偏移
 
-2026-12-14 · DeepSeek V4.1 Flash · Ascend A3 · [复现脚本](./repro.py) · [CPU 实测输出](./cpu-output.txt)
+2026-12-14 · DeepSeek V4.1 Flash · Ascend A3 · [完整复现脚本](#完整复现脚本) · [CPU 实测输出](#cpu-实测输出) · [候选修复示例](#候选修复示例)
 
 **定位结果**　3 张卡的异常转储均显示，索引算子只拿到 128 行查询，设备端累计偏移却为 `[0, 7733]`。任务划分已经超出有效查询范围，随后出现设备地址访问异常。最吻合的解释是下一步提前改写了回放使用的主机缓冲区。现场没有记录覆盖发生的精确时序，这一层仍需验证。
 
@@ -15,7 +15,9 @@
 
 本次出错的是 **Prefill 进程内的 decoder bounded replay**。它在模型的后半部分只保留每个符合条件的请求最后 128 个 token 参与计算。这里的 decoder 指模型内部的层，独立部署的 Decode 服务未发生同期重启。
 
-环境为 vLLM-Ascend v0.32.0rc1、CANN 9.2.1、V1 Model Runner、DP4、TP4、eager、异步调度、分块 Prefill、DSpark K=5。每批 token 预算 8,192。启动日志确认第 21–39 层启用了长度为 128 的回放窗口。部署名不能代替镜像版本。
+环境为 vLLM-Ascend v0.32.0rc1、CANN 9.2.1、V1 Model Runner、DP4、TP4、eager、异步调度、分块 Prefill、DSpark K=5。每批 token 预算 8,192。启动日志确认第 21–39 层启用了长度为 128 的回放窗口。
+
+**异步调度已开启。** 12 月 14 日 20:36 复核时，两套在用后端的 Prefill 和 Decode 当前容器启动日志均包含 `Disabling NCCL for DP synchronization when using async scheduling.`。这条日志表示启用异步调度后关闭了 DP 同步使用的 NCCL 路径。故障实例重启后的日志也包含这条记录。
 
 | 北京时间 | 事件 |
 |---|---|
@@ -77,7 +79,7 @@
 
 ## 5. 可运行的复现用例
 
-在本目录运行。脚本不请求任何服务，也不把错误偏移发送给 gather 或 QLI。
+复制本文末尾的[完整复现脚本](#完整复现脚本)，保存为 `repro.py`，在保存目录执行下列命令。脚本不请求任何服务，也不把错误偏移发送给 gather 或 QLI。
 
 ### A. CPU 受控时序，已执行
 
@@ -87,7 +89,7 @@
 python3 repro.py
 ```
 
-工作线程模拟延迟读取，主线程通过事件控制是否在读取前改写同一缓冲区。第一片长 8,188，下一片分别取 583、3、128、1,024、8,188。每个长度做四组对照。连续运行 30 轮，每轮 20 组，输出均一致。
+工作线程模拟延迟读取，主线程通过事件控制是否在读取前改写同一缓冲区。第一片长 8,188，下一片分别取 583、3、128、1,024、8,188。每个长度做四组对照。连续运行 30 轮，每轮 20 组，输出均一致。[查看一轮的全部输出](#cpu-实测输出)。
 
 | 模式 | 下一片长 583 时的操作 | 读到的丢弃量 | 结束偏移 |
 |---|---|---:|---:|
@@ -120,3 +122,219 @@ python3 repro.py --isolated-npu 0 --trials 10 --delay-ops 0
 4. **做隔离回归。** 覆盖 8,188 → 583、8,188 → 3、等长片、混合批次及不同缓存命中条件。再分别对照异步调度开关、外部 KV 缓存开关，记录实际分片，避免把不同形状下的差异归因于单一配置。验收需同时检查各卡偏移、输出正确性、异常计数、首字延迟及吞吐。
 
 当前修复仍为候选方案。尚未进行 A3 端到端回归，也没有将改动应用到生产服务。
+
+### 候选修复示例
+
+以下是针对 `vllm_ascend/worker/v1/model_runner.py` 的修改示意，展示三个插入位置。它与下面的独立复现脚本分开使用，尚未在 A3 上验证。
+
+```python
+# 1. 在 _initialize_decoder_replay 中，创建主机缓冲区后初始化事件引用。
+self._decoder_replay_h2d_done = None
+
+# 2. 在 _prepare_decoder_replay 的 real_batch 分支内，
+#    在写入共享主机缓冲区之前等待上次拷贝完成。
+if self._decoder_replay_h2d_done is not None:
+    self._decoder_replay_h2d_done.synchronize()
+
+# 3. 在 _build_decoder_replay_metadata 中，保留原有拷贝调用，
+#    在同一条流上紧接着记录完成事件。
+self._decoder_replay_dropped_before.copy_to_gpu(num_reqs + 1)
+if self._decoder_replay_h2d_done is None:
+    self._decoder_replay_h2d_done = torch.npu.Event()
+self._decoder_replay_h2d_done.record(torch.npu.current_stream())
+```
+
+## 完整复现脚本
+
+将下方整个代码块保存为 `repro.py`。默认执行 CPU 用例。只有显式传入 `--isolated-npu` 才会加载 NPU 相关依赖和执行单卡用例。
+
+```python
+"""Bounded replay offset reproducer. Defaults to a CPU-only controlled ordering.
+
+The optional NPU path tests only CpuGpuBuffer H2D on an isolated test device.
+No service, model, KV cache, gather or QLI kernel is called.
+"""
+import argparse
+import concurrent.futures
+import threading
+from collections import Counter
+
+WINDOW = 128
+CURRENT = 8188
+CURRENT_DROP = CURRENT - WINDOW
+MODES = ("baseline", "reuse", "event", "snapshot")
+
+
+def next_drop(tail):
+    return max(0, tail - WINDOW)
+
+
+def cpu_trial(pool, mode, tail):
+    """Delay a worker reading host memory until the chosen interleaving."""
+    host = [0, CURRENT_DROP]
+    source = host.copy() if mode == "snapshot" else host
+    submitted, release = threading.Event(), threading.Event()
+
+    def deferred_read():
+        submitted.set()
+        if not release.wait(5):
+            raise TimeoutError("CPU copy gate timed out")
+        return tuple(source)
+
+    copy = pool.submit(deferred_read)
+    if not submitted.wait(5):
+        release.set()
+        raise TimeoutError("CPU reader did not start")
+    if mode in ("reuse", "snapshot"):
+        host[1] = next_drop(tail)
+    release.set()
+    device = copy.result(timeout=5)
+    if mode == "event":
+        # The future completed before reuse. This models an H2D completion event.
+        host[1] = next_drop(tail)
+    return device[1], CURRENT - device[1]
+
+
+def cpu_cases(tails):
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        for tail in tails:
+            for mode in MODES:
+                seen, end = cpu_trial(pool, mode, tail)
+                expected = next_drop(tail) if mode == "reuse" else CURRENT_DROP
+                if (seen, end) != (expected, CURRENT - expected):
+                    raise AssertionError((tail, mode, seen, end, expected))
+                print(f"CPU tail={tail:4} mode={mode:8} dropped={seen:4} end={end:4}")
+    print("PASS: controlled CPU ordering only")
+
+
+def npu_cases(index, tails, trials, delay_ops):
+    # Import the matching stack only when the user explicitly selects a device.
+    import torch
+    import torch_npu  # noqa: F401
+    from vllm.v1.utils import CpuGpuBuffer
+
+    if not torch.npu.is_available():
+        raise RuntimeError("No NPU available")
+    torch.npu.set_device(index)
+    device = torch.device(f"npu:{index}")
+    stream = torch.npu.Stream()
+    blocker = torch.npu.Stream()
+    buf = CpuGpuBuffer(2, dtype=torch.int32, device=device)
+    if not buf.cpu.is_pinned():
+        raise RuntimeError("Test requires a pinned source buffer")
+    # The output is always two integers. No allocation depends on the suspect value.
+    q = torch.tensor([0, CURRENT], device=device, dtype=torch.int32)
+    x = torch.ones((2048, 2048), device=device, dtype=torch.float16)
+    y = torch.empty_like(x)
+    buf.np[:] = (0, CURRENT_DROP)
+    buf.copy_to_gpu(2)
+    torch.mm(x, x, out=y)
+    torch.npu.current_stream().synchronize()
+    if buf.gpu.cpu().tolist() != [0, CURRENT_DROP]:
+        raise RuntimeError("Initial H2D sanity check failed")
+
+    def trial(mode, tail):
+        buf.np[:] = (0, CURRENT_DROP)
+        snapshot = None
+        if mode == "snapshot":
+            snapshot = torch.empty(2, dtype=torch.int32, pin_memory=True)
+            snapshot.copy_(buf.cpu)
+        # All work here is bounded. Never spin on a device-side flag.
+        gate, done = torch.npu.Event(), torch.npu.Event()
+        with torch.npu.stream(blocker):
+            for _ in range(delay_ops):
+                torch.mm(x, x, out=y)
+            gate.record(blocker)
+        with torch.npu.stream(stream):
+            stream.wait_event(gate)
+            if mode == "snapshot":
+                buf.gpu.copy_(snapshot, non_blocking=True)
+            else:
+                buf.copy_to_gpu(2)
+            done.record(stream)
+        if mode == "event":
+            done.synchronize()
+        if mode != "baseline":
+            buf.np[1] = next_drop(tail)
+        # A completed gate does not imply the data transfer has also completed.
+        pending = not gate.query()
+        done.synchronize()
+        seen = buf.gpu.cpu().tolist()
+        offsets = (q - buf.gpu).cpu().tolist()
+        if seen[0] != 0 or offsets != [0, CURRENT - seen[1]]:
+            raise RuntimeError(f"Unexpected values: {seen}, {offsets}")
+        return seen[1], offsets[1], pending
+
+    hits, inconclusive = 0, False
+    for tail in tails:
+        for mode in MODES:
+            counts = Counter(trial(mode, tail) for _ in range(trials))
+            for (seen, end, pending), number in sorted(counts.items()):
+                print(f"NPU tail={tail} mode={mode} dropped={seen} end={end} "
+                      f"gate_pending={pending} count={number}")
+                if mode != "reuse" and (seen, end) != (CURRENT_DROP, WINDOW):
+                    raise RuntimeError(f"Control failed: {mode}")
+                if mode == "reuse":
+                    if seen not in (CURRENT_DROP, next_drop(tail)):
+                        raise RuntimeError(f"Unexpected H2D value: {seen}")
+                    if tail == 583 and (seen, end) == (455, 7733):
+                        hits += number
+                    if not pending:
+                        inconclusive = True
+    if inconclusive:
+        print("Some writes occurred with no confirmed gate delay.")
+    if not hits:
+        print("NOT OBSERVED: no 455 -> 7733 result in the reuse arm")
+        return 2
+    print(f"OBSERVED: {hits} H2D reuse matches for tail=583. No model was run.")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--isolated-npu", type=int, metavar="INDEX",
+                        help="opt into a single isolated lab device")
+    parser.add_argument("--trials", type=int, default=5, help="NPU trials per arm")
+    parser.add_argument("--delay-ops", type=int, default=32,
+                        help="finite matrix multiplications per NPU trial")
+    args = parser.parse_args()
+    tails = (583, 3, 128, 1024, 8188)
+    if args.isolated_npu is None:
+        cpu_cases(tails)
+        return 0
+    if args.isolated_npu < 0 or not (1 <= args.trials <= 100 and 0 <= args.delay_ops <= 128):
+        parser.error("Use INDEX >= 0, 1..100 trials and 0..128 delay operations")
+    return npu_cases(args.isolated_npu, tails, args.trials, args.delay_ops)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+## CPU 实测输出
+
+以下是 `python3 repro.py` 一轮的标准输出。`tail` 为下一片长度，`dropped` 为模拟读取的丢弃量，`end` 为本片计算得到的结束偏移。最后的 PASS 只表示受控 CPU 测试符合预期。
+
+```text
+CPU tail= 583 mode=baseline dropped=8060 end= 128
+CPU tail= 583 mode=reuse    dropped= 455 end=7733
+CPU tail= 583 mode=event    dropped=8060 end= 128
+CPU tail= 583 mode=snapshot dropped=8060 end= 128
+CPU tail=   3 mode=baseline dropped=8060 end= 128
+CPU tail=   3 mode=reuse    dropped=   0 end=8188
+CPU tail=   3 mode=event    dropped=8060 end= 128
+CPU tail=   3 mode=snapshot dropped=8060 end= 128
+CPU tail= 128 mode=baseline dropped=8060 end= 128
+CPU tail= 128 mode=reuse    dropped=   0 end=8188
+CPU tail= 128 mode=event    dropped=8060 end= 128
+CPU tail= 128 mode=snapshot dropped=8060 end= 128
+CPU tail=1024 mode=baseline dropped=8060 end= 128
+CPU tail=1024 mode=reuse    dropped= 896 end=7292
+CPU tail=1024 mode=event    dropped=8060 end= 128
+CPU tail=1024 mode=snapshot dropped=8060 end= 128
+CPU tail=8188 mode=baseline dropped=8060 end= 128
+CPU tail=8188 mode=reuse    dropped=8060 end= 128
+CPU tail=8188 mode=event    dropped=8060 end= 128
+CPU tail=8188 mode=snapshot dropped=8060 end= 128
+PASS: controlled CPU ordering only
+```
