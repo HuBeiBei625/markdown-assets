@@ -1,0 +1,21 @@
+CPU tail= 583 mode=baseline dropped=8060 end= 128
+CPU tail= 583 mode=reuse    dropped= 455 end=7733
+CPU tail= 583 mode=event    dropped=8060 end= 128
+CPU tail= 583 mode=snapshot dropped=8060 end= 128
+CPU tail=   3 mode=baseline dropped=8060 end= 128
+CPU tail=   3 mode=reuse    dropped=   0 end=8188
+CPU tail=   3 mode=event    dropped=8060 end= 128
+CPU tail=   3 mode=snapshot dropped=8060 end= 128
+CPU tail= 128 mode=baseline dropped=8060 end= 128
+CPU tail= 128 mode=reuse    dropped=   0 end=8188
+CPU tail= 128 mode=event    dropped=8060 end= 128
+CPU tail= 128 mode=snapshot dropped=8060 end= 128
+CPU tail=1024 mode=baseline dropped=8060 end= 128
+CPU tail=1024 mode=reuse    dropped= 896 end=7292
+CPU tail=1024 mode=event    dropped=8060 end= 128
+CPU tail=1024 mode=snapshot dropped=8060 end= 128
+CPU tail=8188 mode=baseline dropped=8060 end= 128
+CPU tail=8188 mode=reuse    dropped=8060 end= 128
+CPU tail=8188 mode=event    dropped=8060 end= 128
+CPU tail=8188 mode=snapshot dropped=8060 end= 128
+PASS: controlled CPU ordering only
